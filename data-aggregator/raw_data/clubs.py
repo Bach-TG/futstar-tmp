@@ -21,11 +21,11 @@ http_client = Clients.get_http_client().get_http_client()
 class PlayerInfo(BaseModel):
     id: str
     name: str
-    nationality: str
+    nationality: str | None
     club_id: str
-    posititon: str
-    height: int
-    age: int
+    posititon: str | None
+    height: int | None
+    age: int | None
 
 
 class ClubsDataAggregator:
@@ -88,11 +88,11 @@ class ClubsDataAggregator:
                 PlayerInfo(
                     id=player["id"],        
                     name=player["name"],   
-                    nationality=player["nationality"][0],      
-                    age=int(player["age"]),
+                    nationality=player["nationality"][0] if player.get("nationality") else None,      
+                    age=int(player["age"]) if player.get("age") else None,
                     club_id=club_id,
-                    posititon=player["position"],
-                    height=int(player["height"]),
+                    posititon=player["position"] if player.get("position") else None,
+                    height=int(player["height"]) if player.get("height") else None,
                 ) for player in response["players"]           
             ]
         except (GenericServiceError, FailedExternalAPI) as e:

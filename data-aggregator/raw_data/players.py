@@ -30,13 +30,13 @@ class PlayersDataAggregator:
                 id=hasher.get_hash(f"{player.id}-players-metadata-{update_time.isoformat()}"),
                 player_id=player_profile["id"],                           
                 name=player_profile["name"],                               
-                age=player.age,
+                age=player.age if player.age else None,
                 club=club,
-                foot=player_profile["foot"],
-                position=player.posititon,
-                nationality=player.nationality,
+                foot=player_profile["foot"] if player_profile.get("foot") else None,
+                position=player.posititon if player.posititon else None,
+                nationality=player.nationality if player.nationality else None,
                 updated_at=update_time,
-                height=player.height,
+                height=player.height if player.height else None,
             )
             await player_metadata.save()
 

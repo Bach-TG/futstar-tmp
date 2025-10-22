@@ -30,11 +30,11 @@ class PlayersMetadata(Document):
     id: UUID
     player_id: str = Field(..., description="ID of the player in Transfermarkt")
     name: str = Field(..., description="Name of the player")
-    age: int = Field(..., description="Age of the player")
-    height: int = Field(..., description="Height of the player")
-    nationality: str = Field(..., description="Nationality of the player")
-    position: str = Field(..., description="Position information of the player")
-    foot: str = Field(..., description="Preferred foot of the player")
+    age: int | None = Field(..., description="Age of the player")
+    height: int | None = Field(..., description="Height of the player")
+    nationality: str | None = Field(..., description="Nationality of the player")
+    position: str | None = Field(..., description="Position information of the player")
+    foot: str | None = Field(..., description="Preferred foot of the player")
     club: Link[ClubsMetadata] = Field(..., description="Reference to the player's club")
     updated_at: datetime = Field(
         description="Timestamp of the last update to this record",
