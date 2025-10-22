@@ -31,6 +31,7 @@ class PlayersMetadata(Document):
     player_id: str = Field(..., description="ID of the player in Transfermarkt")
     name: str = Field(..., description="Name of the player")
     age: int = Field(..., description="Age of the player")
+    height: int = Field(..., description="Height of the player")
     nationality: str = Field(..., description="Nationality of the player")
     position: str = Field(..., description="Position information of the player")
     foot: str = Field(..., description="Preferred foot of the player")

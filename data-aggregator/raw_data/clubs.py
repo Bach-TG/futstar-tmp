@@ -22,9 +22,10 @@ class PlayerInfo(BaseModel):
     id: str
     name: str
     nationality: str
-    dateOfBirth: str
     club_id: str
     posititon: str
+    height: int
+    age: int
 
 
 class ClubsDataAggregator:
@@ -56,7 +57,6 @@ class ClubsDataAggregator:
     @staticmethod
     async def aggregate_clubs_for_competition(competition: SupportedCompetition):
         try:
-            # await mongo_client.initialize()
             competition_id = await CompetitionDataAggregator.get_competition_id(
                 competition=competition.value
             )
@@ -89,9 +89,10 @@ class ClubsDataAggregator:
                     id=player["id"],        
                     name=player["name"],   
                     nationality=player["nationality"][0],      
-                    dateOfBirth=player["dateOfBirth"],  
+                    age=int(player["age"]),
                     club_id=club_id,
                     posititon=player["position"],
+                    height=int(player["height"]),
                 ) for player in response["players"]           
             ]
         except (GenericServiceError, FailedExternalAPI) as e:

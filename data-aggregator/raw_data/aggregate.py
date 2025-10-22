@@ -14,8 +14,8 @@ mongo_client = Clients.get_mongo_client()
 async def aggregate_clubs_data():
     await mongo_client.initialize()
     for competition in SupportedCompetition:
+        logger.info(f"Starting aggregation for competition: {competition.value}")
         try:
-            logger.info(f"Starting aggregation for competition: {competition.value}")
             await ClubsDataAggregator.aggregate_clubs_for_competition(competition=competition)
             logger.info(f"Completed aggregation for competition: {competition.value}")
         except FailedExternalAPI as e:

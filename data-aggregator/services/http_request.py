@@ -32,7 +32,7 @@ class HTTPClient(metaclass=SingletonMeta):
     _instance: HTTPClient | None = None
     _aiohttp_session: ClientSession | None = None
     _requests_session: Session | None = None
-    _max_retries: int = 10
+    _max_retries: int = 5
 
     @classmethod
     def get_instance(cls) -> HTTPClient:
@@ -41,7 +41,7 @@ class HTTPClient(metaclass=SingletonMeta):
 
     async def get_aiohttp_session(self) -> ClientSession:
         if self._aiohttp_session is None or self._aiohttp_session.closed:
-            timeout = ClientTimeout(total=300)
+            timeout = ClientTimeout(total=60)
             self._aiohttp_session = aiohttp.ClientSession(timeout=timeout)
         return self._aiohttp_session
 
