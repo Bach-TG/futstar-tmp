@@ -50,19 +50,14 @@ class CompetitionDataAggregator:
         params = {
             "season_id": await get_current_season()
         }
-        max_tries = 10
-        while max_tries > 0:
-            try:
-                response = await http_client.get_response_async(url=url, params=params)
-                return [ClubInfo.model_validate(club) for club in response["clubs"]]
-            except (GenericServiceError, FailedExternalAPI) as e:
-                raise FailedExternalAPI(
-                    f"Failed to fetch clubs for competition ID {competition_id}: {str(e)}"
-                ) from e
-            except Exception as e:
-                raise Exception(
-                    f"An unexpected error occurred while fetching clubs for competition ID {competition_id}: {str(e)}"
-                ) from e
-            finally:
-                max_tries -= 1
-            
+        try:
+            response = await http_client.get_response_async(url=url, params=params)
+            return [ClubInfo.model_validate(club) for club in response["clubs"]]
+        except (GenericServiceError, FailedExternalAPI) as e:
+            raise FailedExternalAPI(
+                f"Failed to fetch clubs for competition ID {competition_id}: {str(e)}"
+            ) from e
+        except Exception as e:
+            raise Exception(
+                f"An unexpected error occurred while fetching clubs for competition ID {competition_id}: {str(e)}"
+            ) from e
