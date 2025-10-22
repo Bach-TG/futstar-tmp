@@ -93,3 +93,15 @@ class GenericServiceError(BaseAppException):
 
     def __init__(self, status_code: int, message: str):
         super().__init__(status_code=status_code, message=message)
+
+
+class ResourceNotFound(_InternalError):
+    """Custom exception for resource not found.
+
+    Args:
+        message (str): The error message indicating the resource does not exist.
+    """
+
+    def __init__(self, message: str):
+        super().__init__(message)
+

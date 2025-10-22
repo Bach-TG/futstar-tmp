@@ -3,10 +3,13 @@ from datetime import datetime, timezone
 from pydantic import BaseModel
 
 from clients import Clients
+from configs import get_logger
 from hooks.error import FailedExternalAPI, GenericServiceError
 from utils import hasher
 from utils.endpoints import TransfermarktAPI
 from utils.enums import SupportedCompetition
+
+logger = get_logger("competition-aggregator")
 
 http_client = Clients.get_http_client().get_http_client()
 
@@ -41,22 +44,25 @@ class CompetitionDataAggregator:
             ) from e
 
     @staticmethod
-    async def get_competition_clubs(competition_id: str) -> list[str]:
+    async def get_competition_clubs(competition_id: str) -> list[ClubInfo]:
         url = TransfermarktAPI.Competition.get_clubs(competition_id=competition_id)
 
         params = {
             "season_id": await get_current_season()
         }
-
-        try:
-            response = await http_client.get_response_async(url=url, params=params)
-            return [ClubInfo.model_validate(club) for club in response["clubs"]]
-        except (GenericServiceError, FailedExternalAPI) as e:
-            raise FailedExternalAPI(
-                f"Failed to fetch clubs for competition ID {competition_id}: {str(e)}"
-            ) from e
-        except Exception as e:
-            raise Exception(
-                f"An unexpected error occurred while fetching clubs for competition ID {competition_id}: {str(e)}"
-            ) from e
+        max_tries = 10
+        while max_tries > 0:
+            try:
+                response = await http_client.get_response_async(url=url, params=params)
+                return [ClubInfo.model_validate(club) for club in response["clubs"]]
+            except (GenericServiceError, FailedExternalAPI) as e:
+                raise FailedExternalAPI(
+                    f"Failed to fetch clubs for competition ID {competition_id}: {str(e)}"
+                ) from e
+            except Exception as e:
+                raise Exception(
+                    f"An unexpected error occurred while fetching clubs for competition ID {competition_id}: {str(e)}"
+                ) from e
+            finally:
+                max_tries -= 1
             

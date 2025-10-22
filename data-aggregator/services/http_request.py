@@ -32,7 +32,7 @@ class HTTPClient(metaclass=SingletonMeta):
     _instance: HTTPClient | None = None
     _aiohttp_session: ClientSession | None = None
     _requests_session: Session | None = None
-    _max_retries: int = 1
+    _max_retries: int = 10
 
     @classmethod
     def get_instance(cls) -> HTTPClient:
