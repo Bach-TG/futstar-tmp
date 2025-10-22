@@ -28,7 +28,11 @@ async def aggregate_clubs_data():
 async def aggregate_players_data():
     await mongo_client.initialize()
     ignore_clubs = ["11", "281", "31", "631", "148", "762", "985", "703", "405", "1237"]
+    ignore_competitions = ["Premier League"]
     for competition in SupportedCompetition:
+        if competition.value in ignore_competitions:
+            logger.info(f"Skipping competition: {competition.value}")
+            continue
         logger.info(f"Starting player aggregation for competition: {competition.value}")
         clubs = await CompetitionDataAggregator.get_competition_clubs(
             competition_id=await CompetitionDataAggregator.get_competition_id(competition.value)

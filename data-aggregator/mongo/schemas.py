@@ -36,6 +36,7 @@ class PlayersMetadata(Document):
     position: str | None = Field(..., description="Position information of the player")
     foot: str | None = Field(..., description="Preferred foot of the player")
     club: Link[ClubsMetadata] = Field(..., description="Reference to the player's club")
+    club_id: str = Field(..., description="ID of the club in Transfermarkt")
     updated_at: datetime = Field(
         description="Timestamp of the last update to this record",
     )

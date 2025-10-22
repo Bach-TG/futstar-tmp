@@ -37,6 +37,7 @@ class PlayersDataAggregator:
                 nationality=player.nationality if player.nationality else None,
                 updated_at=update_time,
                 height=player.height if player.height else None,
+                club_id=player.club_id,
             )
             await player_metadata.save()
 
