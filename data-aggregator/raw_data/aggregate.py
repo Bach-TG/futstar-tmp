@@ -30,17 +30,17 @@ async def aggregate_players_data():
     ignore_clubs = ["11", "281", "31", "631", "148", "762", "985", "703", "405", "1237"]
     ignore_competitions = ["Premier League"]
     for competition in SupportedCompetition:
-        if competition.value in ignore_competitions:
-            logger.info(f"Skipping competition: {competition.value}")
-            continue
+        # if competition.value in ignore_competitions:
+        #     logger.info(f"Skipping competition: {competition.value}")
+        #     continue
         logger.info(f"Starting player aggregation for competition: {competition.value}")
         clubs = await CompetitionDataAggregator.get_competition_clubs(
             competition_id=await CompetitionDataAggregator.get_competition_id(competition.value)
         )
         for club in clubs:
-            if club.id in ignore_clubs:
-                logger.info(f"Skipping club ID {club.id} - {club.name}")
-                continue
+            # if club.id in ignore_clubs:
+            #     logger.info(f"Skipping club ID {club.id} - {club.name}")
+            #     continue
             players = await ClubsDataAggregator.get_club_players(club_id=club.id)
             logger.info(f"Found {len(players)} players for club ID {club.id} - {club.name}")
             for player in players:

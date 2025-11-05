@@ -30,6 +30,13 @@ dependencies = [
   "dotenv>=0.9.9",
   "pyyaml>=6.0.2",
   "prefect>=3.4.16",
+  "beautifulsoup4>=4.14.2",
+  "curl-cffi>=0.13.0",
+  "selenium>=4.37.0",
+  "webdriver-manager>=4.0.2",
+  "undetected-chromedriver>=3.5.5",
+  "demjson3>=3.0.6",
+  "pandas>=2.3.3",
 ]
 
 [tool.setuptools.packages.find]
