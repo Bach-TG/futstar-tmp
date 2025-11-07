@@ -70,4 +70,189 @@ class MatchesMetadata(Document):
         validate_on_save = True
 
 
-DocumentModels = [ClubsMetadata, PlayersMetadata, MatchesMetadata]
+class MatchGeneralStats(Document):
+    time_in_match: str = Field(..., description="Time in match for the statistics")
+    possession: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Possession statistics as a tuple (home, away)"
+    )
+    possession_lost_defensive: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Possession lost in defensive third as a tuple (home, away)"
+    )
+    possession_lost_midfield: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Possession lost in midfield as a tuple (home, away)"
+    )
+    duels: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Duels statistics as a tuple (home, away)"
+    )
+    duels_accuracy: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Duels accuracy as a tuple (home, away)"
+    )
+    aerial_duels: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Aerial duels statistics as a tuple (home, away)"
+    )
+    aerial_duels_accuracy: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Aerial duels accuracy as a tuple (home, away)"
+    )
+    dribbles_success: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Successful dribbles as a tuple (home, away)"
+    )
+    fouls_won: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Fouls won as a tuple (home, away)"
+    )
+    offsides: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Offsides statistics as a tuple (home, away)"
+    )
+    corners_won: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Corners won as a tuple (home, away)"
+    )
+
+    class Settings:
+        name = "match_general_stats"
+        validate_on_save = True
+
+class MatchAttackStats(Document):
+    time_in_match: str = Field(..., description="Time in match for the statistics")
+    goals: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Goals scored as a tuple (home, away)"
+    )
+    shots: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Total shots as a tuple (home, away)"
+    )
+    shots_on_target: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Shots on target as a tuple (home, away)"
+    )
+    shots_blocked: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Blocked shots as a tuple (home, away)"
+    )
+    shots_headed: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Headed shots as a tuple (home, away)"
+    )
+    shots_outside_box: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Shots from outside the box as a tuple (home, away)"
+    )
+    shots_inside_box: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Shots from inside the box as a tuple (home, away)"
+    )
+    shots_accuracy_excluding_blocked_shots: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Shots accuracy excluding blocked shots as a tuple (home, away)"
+    )
+    shots_accuracy: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Overall shots accuracy as a tuple (home, away)"
+    )
+    key_passes: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Key passes as a tuple (home, away)"
+    )
+
+    class Settings:
+        name = "match_attack_stats"
+        validate_on_save = True
+
+class MatchDefenseStats(Document):
+    time_in_match: str = Field(..., description="Time in match for the statistics")
+    tackles: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Tackles made as a tuple (home, away)"
+    )
+    tackles_accuracy: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Tackles accuracy as a tuple (home, away)"
+    )
+    clearances: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Clearances made as a tuple (home, away)"
+    )
+    interceptions: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Interceptions made as a tuple (home, away)"
+    )
+    ball_recoveries: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Ball recoveries as a tuple (home, away)"
+    )
+    ball_recoveries_attacking: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Ball recoveries in attacking third as a tuple (home, away)"
+    )
+    ball_recoveries_defensive: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Ball recoveries in defensive third as a tuple (home, away)"
+    )
+    ball_recoveries_midfield: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Ball recoveries in midfield as a tuple (home, away)"
+    )
+    ball_recoveries_attacking_accuracy: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Ball recoveries accuracy in attacking third as a tuple (home, away)"
+    )
+
+    class Settings:
+        name = "match_defense_stats"
+        validate_on_save = True
+
+
+class MatchDisciplineStats(Document):
+    time_in_match: str = Field(..., description="Time in match for the statistics")
+    fouls_conceded: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Fouls conceded as a tuple (home, away)"
+    )
+    cards_yellow: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Yellow cards received as a tuple (home, away)"
+    )
+    cards_red: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Red cards received as a tuple (home, away)"
+    )
+
+    class Settings:
+        name = "match_discipline_stats"
+        validate_on_save = True
+
+
+class MatchDistributionStats(Document):
+    time_in_match: str = Field(..., description="Time in match for the statistics")
+    passes: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Total passes as a tuple (home, away)"
+    )
+    passes_long: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Long passes as a tuple (home, away)"
+    )
+    passes_long_proportion: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Proportion of long passes as a tuple (home, away)"
+    )
+    passes_accuracy: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Passes accuracy as a tuple (home, away)"
+    )
+    passes_opponents_half: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Passes in opponent's half as a tuple (home, away)"
+    )
+    passes_opponents_half_accuracy: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Passes accuracy in opponent's half as a tuple (home, away)"
+    )
+    passes_final_third: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Passes in final third as a tuple (home, away)"
+    )
+    passes_final_third_accuracy: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Passes accuracy in final third as a tuple (home, away)"
+    )
+    passes_forward: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Forward passes as a tuple (home, away)"
+    )
+    passes_forward_accuracy: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Forward passes accuracy as a tuple (home, away)"
+    )
+    through_balls: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Through balls as a tuple (home, away)"
+    )
+    final_thirds_entries: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Entries into final third as a tuple (home, away)"
+    )
+    penalty_area_entries: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Entries into penalty area as a tuple (home, away)"
+    )
+    open_play_crosses: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Open play crosses as a tuple (home, away)"
+    )
+    crosses: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Total crosses as a tuple (home, away)"
+    )
+    crosses_accuracy: tuple[int | float | str, int | float | str] = Field(
+        ..., description="Crosses accuracy as a tuple (home, away)"
+    )
+
+
+    class Settings:
+        name = "match_distribution_stats"
+        validate_on_save = True
+
+DocumentModels = [ClubsMetadata, PlayersMetadata, MatchesMetadata, MatchGeneralStats, MatchAttackStats, MatchDefenseStats, MatchDisciplineStats, MatchDistributionStats]

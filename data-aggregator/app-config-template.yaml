@@ -1,0 +1,3 @@
+mongo:
+  uri: "mongodb://mongodb:mongodb@131.153.239.187:27037/"
+  db_name: "match_stats_db_test"
