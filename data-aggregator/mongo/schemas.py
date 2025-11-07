@@ -147,7 +147,7 @@ class MatchAttackStats(Document):
         name = "match_attack_stats"
         validate_on_save = True
 
-class MatchDefenseStats(Document):
+class MatchDefenceStats(Document):
     time_in_match: str = Field(..., description="Time in match for the statistics")
     tackles: tuple[int | float | str, int | float | str] = Field(
         ..., description="Tackles made as a tuple (home, away)"
@@ -178,7 +178,7 @@ class MatchDefenseStats(Document):
     )
 
     class Settings:
-        name = "match_defense_stats"
+        name = "match_defence_stats"
         validate_on_save = True
 
 
@@ -255,4 +255,4 @@ class MatchDistributionStats(Document):
         name = "match_distribution_stats"
         validate_on_save = True
 
-DocumentModels = [ClubsMetadata, PlayersMetadata, MatchesMetadata, MatchGeneralStats, MatchAttackStats, MatchDefenseStats, MatchDisciplineStats, MatchDistributionStats]
+DocumentModels = [ClubsMetadata, PlayersMetadata, MatchesMetadata, MatchGeneralStats, MatchAttackStats, MatchDefenceStats, MatchDisciplineStats, MatchDistributionStats]

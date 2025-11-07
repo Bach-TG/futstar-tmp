@@ -28,26 +28,49 @@ async def convert_to_number(text_value: str) -> int | float | str:
             return text_value
 
 
-async def get_stats_data(driver: webdriver.Chrome, title: str, time: str):
+async def get_stats_data(driver: webdriver.Chrome, wait: WebDriverWait[webdriver.Chrome], title: str, time: str):
+    
+    
     print(f"--- BẮT ĐẦU LẤY DỮ LIỆU THỐNG KÊ: {title} ---")
-    print(f"Đang chờ 1 giây để dữ liệu bảng '{title}' cập nhật...")
-    await asyncio.sleep(1)
+    
+    # 1. Chờ "thông minh" (Đang hoạt động tốt, giữ nguyên)
+    loading_selector = ".Opta-Loading-Visible" 
+    print(f"Đang chờ trình tải '{loading_selector}' biến mất (chờ tối đa 10s)...")
+    try:
+        wait.until(
+            EC.invisibility_of_element_located((By.CSS_SELECTOR, loading_selector))
+        )
+        print("Trình tải đã biến mất. Dữ liệu đã được làm mới.")
+    except Exception:
+        print(f"Không tìm thấy trình tải '{loading_selector}' hoặc đã time out. Vẫn tiếp tục cào...")
+        # Dự phòng nếu không có trình tải
+        await asyncio.sleep(1) # Giảm thời gian chờ dự phòng
+        
     print("Bắt đầu trích xuất dữ liệu...")
 
     stat_rows = driver.find_elements(By.CSS_SELECTOR, f"[class^='Opta-{title.lower()}_']")
     print(f"Tìm thấy {len(stat_rows)} mục thống kê (hàng) của bảng '{title}'.")
     stats_data_dict = {}
 
+    # 2. SỬA LỖI CỐT LÕI: Thay đổi bộ chọn (selector)
     for row in stat_rows:
+        full_class = ""
         try:
             full_class = row.get_attribute('class')
             stat_name = full_class.split('_', 1)[1]
-            val1_str = row.find_element(By.CSS_SELECTOR, ".Opta-Home").text
-            val2_str = row.find_element(By.CSS_SELECTOR, ".Opta-Away").text
+            
+            # --- THAY ĐỔI LOGIC CÀO DỮ LIỆU ---
+            # Lấy text từ <td> bên trái (Home)
+            val1_str = row.find_element(By.CSS_SELECTOR, "td.Opta-Outer:first-of-type").text
+            # Lấy text từ <td> bên phải (Away)
+            val2_str = row.find_element(By.CSS_SELECTOR, "td.Opta-Outer:last-of-type").text
+            # --- KẾT THÚC THAY ĐỔI ---
+            
             val1 = await convert_to_number(val1_str)
             val2 = await convert_to_number(val2_str)
             stats_data_dict[stat_name] = (val1, val2)
-        except Exception:
+        except Exception as e:
+            print(f"    LỖI NHỎ: Không thể trích xuất hàng '{full_class}'. Lý do: {e}")
             pass
 
     print(f"Dữ liệu thống kê của bảng '{title}' tại thời điểm '{time}': {stats_data_dict}")
@@ -87,72 +110,84 @@ async def hold_and_slowly_drag_end(
     pixel_per_step: int = -1,
     delay_per_step: float = 0.5,
 ):
-    # steps = 20
     match_stats_data = []
     try:
-        # 1. Định nghĩa các selector
+        # 1. Định nghĩa các selector (như cũ)
         end_selector = ".Opta-Dragger.Opta-Dragger-end"
-        start_selector = ".Opta-Dragger.Opta-Dragger-start" # Cần thêm selector của START
+        start_selector = ".Opta-Dragger.Opta-Dragger-start" 
         end_text_selector = ".Opta-TimeBox.Opta-end text"
 
-        # 2. Tìm cả hai phần tử
-        end_element = wait.until(
-            EC.presence_of_element_located((By.CSS_SELECTOR, end_selector))
-        )
+        # 2. Tìm phần tử START (chỉ cần lấy 1 lần)
         start_element = wait.until(
             EC.presence_of_element_located((By.CSS_SELECTOR, start_selector))
         )
-        print("THÀNH CÔNG! Đã tìm thấy phần tử START và END.")
-        
-        # 3. Lấy tọa độ X ban đầu
-        # Dùng .location['x'] sẽ trả về tọa độ X (là số nguyên)
         target_x = start_element.location['x']
-        current_x = end_element.location['x']
-        print(f"Vị trí X ban đầu (End): {current_x} | Vị trí X mục tiêu (Start): {target_x}")
+        print(f"THÀNH CÔNG! Đã tìm thấy phần tử START (Mục tiêu X: {target_x}).")
 
-        # 4. Nhấn và giữ
-        actions = ActionChains(driver)
-        actions.click_and_hold(end_element).pause(1).perform()
-        print("Đã nhấn và giữ nút END.")
-
-        # 5. Lấy dữ liệu tại vị trí BAN ĐẦU
+        # 3. Lấy dữ liệu tại vị trí BAN ĐẦU (trước khi kéo)
         try:
+            # Tìm nút END ban đầu
+            end_element = wait.until(EC.presence_of_element_located((By.CSS_SELECTOR, end_selector)))
+            current_x = end_element.location['x']
+            print(f"Vị trí X ban đầu (End): {current_x} | Vị trí X mục tiêu (Start): {target_x}")
+            
             current_time_text = driver.find_element(By.CSS_SELECTOR, end_text_selector).text
             print(f"    -> Thời gian END ban đầu: {current_time_text}")
-            match_stats_data.append({current_time_text: await get_stats_data(driver=driver, title=title, time=current_time_text)})
+            
+            # Lấy dữ liệu lần đầu
+            match_stats_data.append({current_time_text: await get_stats_data(driver=driver, wait=wait, title=title, time=current_time_text)})
         except Exception as e:
             print(f"    -> Không thể đọc text thời gian ban đầu: {e}")
 
-        # 6. Vòng lặp WHILE mới (thay thế cho 'for i in range(steps)')
+        # 4. Vòng lặp WHILE mới
         loop_count = 0
-        max_loops = 1000 # Phanh an toàn: (1546 - 306) / 2 = 620. 1000 là quá đủ.
+        max_loops = 2000
+        
+        # Cập nhật current_x một lần nữa để đảm bảo vòng lặp chạy đúng
+        current_x = driver.find_element(By.CSS_SELECTOR, end_selector).location['x']
+        
         while current_x > target_x and loop_count < max_loops:
             loop_count += 1
             print(f"\n  Bước kéo {loop_count} (current_x: {current_x}, target_x: {target_x}):")
             
-            # 7. Di chuyển
-            ActionChains(driver).move_by_offset(pixel_per_step, 0).perform()
-            print(f"    -> Đã di chuyển {pixel_per_step}px.")
-            
-            # 8. Chờ
-            await asyncio.sleep(delay_per_step)
-            
-            # 9. CẬP NHẬT VỊ TRÍ X MỚI (Rất quan trọng)
-            # Thuộc tính .location sẽ gọi lại WebDriver để lấy vị trí mới
-            current_x = end_element.location['x']
-
-            # 10. Tìm và in text MỚI, sau đó cào dữ liệu
+            # --- PHẦN SỬA LỖI QUAN TRỌNG ---
             try:
+                # 5. TÌM LẠI nút END ở mỗi vòng lặp
+                # (Vì sau khi thả chuột, trang web có thể render lại phần tử)
+                end_element_to_drag = wait.until(
+                    EC.presence_of_element_located((By.CSS_SELECTOR, end_selector))
+                )
+                
+                # 6. Thực hiện một hành động KÉO-THẢ HOÀN CHỈNH
+                print(f"    -> Đang thực hiện: click-hold -> move({pixel_per_step}px) -> release...")
+                actions = ActionChains(driver)
+                actions.click_and_hold(end_element_to_drag)
+                actions.move_by_offset(pixel_per_step, 0)
+                actions.release()
+                actions.perform()
+                print(f"    -> Đã kéo và thả {pixel_per_step}px.")
+
+                # 7. Chờ (cho JS xử lý sự kiện 'release' và gọi API)
+                await asyncio.sleep(delay_per_step)
+                
+                # 8. Cập nhật VỊ TRÍ X MỚI
+                current_x = driver.find_element(By.CSS_SELECTOR, end_selector).location['x']
+
+                # 9. Lấy dữ liệu MỚI
                 current_time_text = driver.find_element(By.CSS_SELECTOR, end_text_selector).text
                 print(f"    -> Thời gian END hiện tại: {current_time_text} (X: {current_x})")
-                match_stats_data.append({current_time_text: await get_stats_data(driver=driver, title=title, time=current_time_text)})
+                match_stats_data.append({current_time_text: await get_stats_data(driver=driver, wait=wait,title=title, time=current_time_text)})
+                
             except Exception as e:
-                print(f"    -> Không thể đọc text thời gian hiện tại: {e}")
-
+                print(f"    -> LỖI trong vòng lặp kéo: {e}")
+                print("    -> Bỏ qua bước này và thử lại.")
+                # Thêm một chút thời gian chờ nếu có lỗi
+                await asyncio.sleep(1) 
+            # --- KẾT THÚC PHẦN SỬA LỖI ---
             
-        # 11. Thả chuột
-        ActionChains(driver).release().perform()
-        print("\nĐã thả chuột. Hoàn thành kéo chậm.")
+        # 10. Thả chuột (Dù đã release, gọi lại 1 lần nữa cho chắc)
+        ActionChains(driver).release().perform() 
+        print("\nĐã thả chuột (lần cuối). Hoàn thành kéo chậm.")
         
         if loop_count >= max_loops:
             print("CẢNH BÁO: Đã đạt số vòng lặp tối đa. Buộc dừng.")
@@ -165,7 +200,7 @@ async def hold_and_slowly_drag_end(
         print(f"LỖI trong hàm ham_keo_thanh_end: {e}")
         raise
     finally:
-        # 7. Ghi file JSON cuối cùng
+        # (Phần ghi file JSON của bạn được giữ nguyên)
         print(f"Đang lưu tất cả dữ liệu thống kê trận đấu vào 'match_stats_data_{title}.json'...")
         # with open(f"match_stats_data_{title}.json", "w", encoding="utf-8") as f:
         #     json.dump(match_stats_data, f, ensure_ascii=False, indent=4)
