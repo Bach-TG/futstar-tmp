@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from beanie import Document, Link
+from beanie import Document, Indexed, Link
 from pydantic import BaseModel, Field
 
 
@@ -71,7 +71,7 @@ class MatchesMetadata(Document):
 
 
 class MatchGeneralStats(Document):
-    time_in_match: str = Field(..., description="Time in match for the statistics")
+    time_in_match: Indexed(str) = Field(..., description="Time in match for the statistics")
     possession: tuple[int | float | str, int | float | str] = Field(
         ..., description="Possession statistics as a tuple (home, away)"
     )
@@ -109,9 +109,12 @@ class MatchGeneralStats(Document):
     class Settings:
         name = "match_general_stats"
         validate_on_save = True
+        indexes = [
+            "time_in_match",
+        ]
 
 class MatchAttackStats(Document):
-    time_in_match: str = Field(..., description="Time in match for the statistics")
+    time_in_match: Indexed(str) = Field(..., description="Time in match for the statistics")
     goals: tuple[int | float | str, int | float | str] = Field(
         ..., description="Goals scored as a tuple (home, away)"
     )
@@ -146,9 +149,12 @@ class MatchAttackStats(Document):
     class Settings:
         name = "match_attack_stats"
         validate_on_save = True
+        indexes = [
+            "time_in_match",
+        ]
 
 class MatchDefenceStats(Document):
-    time_in_match: str = Field(..., description="Time in match for the statistics")
+    time_in_match: Indexed(str) = Field(..., description="Time in match for the statistics")
     tackles: tuple[int | float | str, int | float | str] = Field(
         ..., description="Tackles made as a tuple (home, away)"
     )
@@ -180,10 +186,13 @@ class MatchDefenceStats(Document):
     class Settings:
         name = "match_defence_stats"
         validate_on_save = True
+        indexes = [
+            "time_in_match",
+        ]
 
 
 class MatchDisciplineStats(Document):
-    time_in_match: str = Field(..., description="Time in match for the statistics")
+    time_in_match: Indexed(str) = Field(..., description="Time in match for the statistics")
     fouls_conceded: tuple[int | float | str, int | float | str] = Field(
         ..., description="Fouls conceded as a tuple (home, away)"
     )
@@ -197,6 +206,9 @@ class MatchDisciplineStats(Document):
     class Settings:
         name = "match_discipline_stats"
         validate_on_save = True
+        indexes = [
+            "time_in_match",
+        ]
 
 
 class MatchDistributionStats(Document):
@@ -254,5 +266,8 @@ class MatchDistributionStats(Document):
     class Settings:
         name = "match_distribution_stats"
         validate_on_save = True
+        indexes = [
+            "time_in_match",
+        ]
 
 DocumentModels = [ClubsMetadata, PlayersMetadata, MatchesMetadata, MatchGeneralStats, MatchAttackStats, MatchDefenceStats, MatchDisciplineStats, MatchDistributionStats]
