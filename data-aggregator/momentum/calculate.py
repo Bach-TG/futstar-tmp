@@ -199,33 +199,33 @@ async def calculate_threat_score(action_list: list[TeamMomentumStats], lambda_va
     threat_score = 50.0
     for action in action_list:
         stats = action.stats
-        threat_contribution = (
-            stats.goals * 1 +
-            stats.shots_on_target * 0.3 +
-            stats.shots_inside_box * 0.15 +
-            stats.shots_headed * 0.1 +
-            stats.shots_outside_box * 0.04 +
-            stats.shots_blocked * 0.02 +
-            stats.key_passes * 0.12 +
-            stats.through_balls * 0.1 +
-            stats.penalty_area_entries * 0.08 +
-            stats.open_play_crosses * 0.03 +
-            stats.final_thirds_entries * 0.03 +
-            stats.dribbles_success * 0.04 +
-            stats.corners_won * 0.03 +
-            stats.fouls_won * 0.02 +
-            stats.possession_lost_defensive * (-0.2) +
-            stats.possession_lost_midfield * (-0.05) +
-            stats.offsides * (-0.03) +
-            stats.ball_recoveries_attacking * 0.15 +
-            stats.interceptions * 0.1 +
-            stats.tackles * 0.03 +
-            stats.ball_recoveries_midfield * 0.02 +
-            stats.ball_recoveries_defensive * 0.02 +
-            stats.clearances * 0.01 +
-            stats.fouls_conceded * (-0.04) +
-            stats.cards_yellow * (-0.08) +
-            stats.cards_red * (-0.5)
+        threat_contribution: float = (
+            1.0 * stats.goals * 1 +
+            1.0 * stats.shots_on_target * 0.3 +
+            1.0 * stats.shots_inside_box * 0.15 +
+            1.0 * stats.shots_headed * 0.1 +
+            1.0 * stats.shots_outside_box * 0.04 +
+            1.0 * stats.shots_blocked * 0.02 +
+            1.0 * stats.key_passes * 0.12 +
+            1.0 * stats.through_balls * 0.1 +
+            1.0 * stats.penalty_area_entries * 0.08 +
+            1.0 * stats.open_play_crosses * 0.03 +
+            1.0 * stats.final_thirds_entries * 0.03 +
+            1.0 * stats.dribbles_success * 0.04 +
+            1.0 * stats.corners_won * 0.03 +
+            1.0 * stats.fouls_won * 0.02 +
+            1.0 * stats.possession_lost_defensive * (-0.2) +
+            1.0 * stats.possession_lost_midfield * (-0.05) +
+            1.0 * stats.offsides * (-0.03) +
+            1.0 * stats.ball_recoveries_attacking * 0.15 +
+            1.0 * stats.interceptions * 0.1 +
+            1.0 * stats.tackles * 0.03 +
+            1.0 * stats.ball_recoveries_midfield * 0.02 +
+            1.0 * stats.ball_recoveries_defensive * 0.02 +
+            1.0 * stats.clearances * 0.01 +
+            1.0 * stats.fouls_conceded * (-0.04) +
+            1.0 * stats.cards_yellow * (-0.08) +
+            1.0 * stats.cards_red * (-0.5)
         )
         time_diff = await calculate_difference_time(previous_time=action.time_in_match, current_time=current_time)
         decay_factor = math.exp(-lambda_value.value * time_diff)
