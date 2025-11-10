@@ -137,8 +137,9 @@ async def get_stats_from_db() -> tuple[list[TeamMomentumStats], list[TeamMomentu
             time_in_match=stat.time_in_match,
             stats=real_madrid_stats
         ))
-    liverpool_full_time_stats.sort(key=lambda x: x.time_in_match)
-    real_madrid_full_time_stats.sort(key=lambda x: x.time_in_match)
+    if not liverpool_full_time_stats[0].time_in_match.startswith("0"):
+        liverpool_full_time_stats.reverse()
+        real_madrid_full_time_stats.reverse()
     print("Fetched stats from DB")
     return liverpool_full_time_stats, real_madrid_full_time_stats
 
