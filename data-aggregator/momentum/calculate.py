@@ -196,7 +196,7 @@ async def calculate_difference_stats(previous_stats: MomentumUsedStats, current_
     )
     
 async def calculate_threat_score(action_list: list[TeamMomentumStats], lambda_value: LambdaEnumForDuration, current_time: str) -> float:
-    threat_score = 0.0
+    threat_score = 50.0
     for action in action_list:
         stats = action.stats
         threat_contribution = (
