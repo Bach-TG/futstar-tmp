@@ -304,11 +304,13 @@ if __name__ == "__main__":
     liverpool_momentum, real_madrid_momentum = asyncio.run(calculate_full_momentum())
     momentum_index = []
     for lm, rm in zip(liverpool_momentum, real_madrid_momentum):
+        momentum_score = lm.threat_score / (lm.threat_score + rm.threat_score) * 100 if (lm.threat_score + rm.threat_score) != 0 else 50.0
+        print(f"At time {lm.time_in_match}, Liverpool Threat Score: {lm.threat_score}, Real Madrid Threat Score: {rm.threat_score}, Momentum Index: {momentum_score}")
         momentum_index.append({
             "time_in_match": lm.time_in_match,
             "liverpool_threat_score": lm.threat_score,
             "real_madrid_threat_score": rm.threat_score,
-            "momentum_index": lm.threat_score / (lm.threat_score + rm.threat_score) * 100 if (lm.threat_score + rm.threat_score) != 0 else 50.0
+            "momentum_index": momentum_score
         })
 
     with open("momentum_index.json", "w") as f:
