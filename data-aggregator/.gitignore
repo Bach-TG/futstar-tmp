@@ -16,3 +16,7 @@ pyright_check.json
 
 # Testing files
 test.py
+
+momentum_*.json
+momentum_*.png
+momentum_index.json

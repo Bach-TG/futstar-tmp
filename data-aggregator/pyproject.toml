@@ -37,6 +37,7 @@ dependencies = [
   "undetected-chromedriver>=3.5.5",
   "demjson3>=3.0.6",
   "pandas>=2.3.3",
+  "matplotlib>=3.10.7",
 ]
 
 [tool.setuptools.packages.find]

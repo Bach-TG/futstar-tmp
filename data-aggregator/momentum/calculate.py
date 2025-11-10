@@ -5,6 +5,7 @@ from queue import Queue
 from pydantic import BaseModel
 
 from clients import Clients
+from configs import match_config
 from mongo.schemas import (
     MatchAttackStats,
     MatchDefenceStats,
@@ -61,18 +62,24 @@ class TeamThreatScore(BaseModel):
 
 async def get_stats_from_db() -> tuple[list[TeamMomentumStats], list[TeamMomentumStats]]:
     await mongo_client.initialize()
-    liverpool_full_time_stats: list[TeamMomentumStats] = []
-    real_madrid_full_time_stats: list[TeamMomentumStats] = []
+    home_team_full_time_stats: list[TeamMomentumStats] = []
+    away_team_full_time_stats: list[TeamMomentumStats] = []
 
     all_attack_stats = await MatchAttackStats.find_all().to_list()
+    all_defence_stats = await MatchDefenceStats.find_all().to_list()
+    all_discipline_stats = await MatchDisciplineStats.find_all().to_list()
+    all_distribution_stats = await MatchDistributionStats.find_all().to_list()
+    all_general_stats = await MatchGeneralStats.find_all().to_list()
+
+    defence_map = {s.time_in_match: s for s in all_defence_stats}
+    discipline_map = {s.time_in_match: s for s in all_discipline_stats}
+    distribution_map = {s.time_in_match: s for s in all_distribution_stats}
+    general_map = {s.time_in_match: s for s in all_general_stats}
     
     for stat in all_attack_stats:
-        defence_stat = await MatchDefenceStats.find_one(MatchDefenceStats.time_in_match == stat.time_in_match)
-        discipline_stat = await MatchDisciplineStats.find_one(MatchDisciplineStats.time_in_match == stat.time_in_match)
-        distribution_stat = await MatchDistributionStats.find_one(MatchDistributionStats.time_in_match == stat.time_in_match)
-        general_stat = await MatchGeneralStats.find_one(MatchGeneralStats.time_in_match == stat.time_in_match)
+        time_in_match = stat.time_in_match
 
-        liverpool_stats = MomentumUsedStats(
+        home_team_stats = MomentumUsedStats(
             goals=stat.goals[0],
             shots_on_target=stat.shots_on_target[0],
             shots_inside_box=stat.shots_inside_box[0],
@@ -80,28 +87,28 @@ async def get_stats_from_db() -> tuple[list[TeamMomentumStats], list[TeamMomentu
             shots_outside_box=stat.shots_outside_box[0],
             shots_blocked=stat.shots_blocked[0],
             key_passes=stat.key_passes[0],
-            through_balls=distribution_stat.through_balls[0],
-            penalty_area_entries=distribution_stat.penalty_area_entries[0],
-            open_play_crosses=distribution_stat.open_play_crosses[0],
-            final_thirds_entries=distribution_stat.final_thirds_entries[0],
-            dribbles_success=general_stat.dribbles_success[0],
-            corners_won=general_stat.corners_won[0],
-            possession_lost_defensive=general_stat.possession_lost_defensive[0],
-            possession_lost_midfield=general_stat.possession_lost_midfield[0],
-            offsides=general_stat.offsides[0],
-            ball_recoveries_attacking=defence_stat.ball_recoveries_attacking[0],
-            interceptions=defence_stat.interceptions[0],
-            ball_recoveries_midfield=defence_stat.ball_recoveries_midfield[0],
-            ball_recoveries_defensive=defence_stat.ball_recoveries_defensive[0],
-            tackles=defence_stat.tackles[0],
-            clearances=defence_stat.clearances[0],
-            fouls_conceded=discipline_stat.fouls_conceded[0],
-            fouls_won=general_stat.fouls_won[0],
-            cards_yellow=discipline_stat.cards_yellow[0],
-            cards_red=discipline_stat.cards_red[0],
+            through_balls=distribution_map[time_in_match].through_balls[0],
+            penalty_area_entries=distribution_map[time_in_match].penalty_area_entries[0],
+            open_play_crosses=distribution_map[time_in_match].open_play_crosses[0],
+            final_thirds_entries=distribution_map[time_in_match].final_thirds_entries[0],
+            dribbles_success=general_map[time_in_match].dribbles_success[0],
+            corners_won=general_map[time_in_match].corners_won[0],
+            possession_lost_defensive=general_map[time_in_match].possession_lost_defensive[0],
+            possession_lost_midfield=general_map[time_in_match].possession_lost_midfield[0],
+            offsides=general_map[time_in_match].offsides[0],
+            ball_recoveries_attacking=defence_map[time_in_match].ball_recoveries_attacking[0],
+            interceptions=defence_map[time_in_match].interceptions[0],
+            ball_recoveries_midfield=defence_map[time_in_match].ball_recoveries_midfield[0],
+            ball_recoveries_defensive=defence_map[time_in_match].ball_recoveries_defensive[0],
+            tackles=defence_map[time_in_match].tackles[0],
+            clearances=defence_map[time_in_match].clearances[0],
+            fouls_conceded=discipline_map[time_in_match].fouls_conceded[0],
+            fouls_won=general_map[time_in_match].fouls_won[0],
+            cards_yellow=discipline_map[time_in_match].cards_yellow[0],
+            cards_red=discipline_map[time_in_match].cards_red[0],
         )
 
-        real_madrid_stats = MomentumUsedStats(
+        away_team_stats = MomentumUsedStats(
             goals=stat.goals[1],
             shots_on_target=stat.shots_on_target[1],
             shots_inside_box=stat.shots_inside_box[1],
@@ -109,39 +116,39 @@ async def get_stats_from_db() -> tuple[list[TeamMomentumStats], list[TeamMomentu
             shots_outside_box=stat.shots_outside_box[1],
             shots_blocked=stat.shots_blocked[1],
             key_passes=stat.key_passes[1],
-            through_balls=distribution_stat.through_balls[1],
-            penalty_area_entries=distribution_stat.penalty_area_entries[1],
-            open_play_crosses=distribution_stat.open_play_crosses[1],
-            final_thirds_entries=distribution_stat.final_thirds_entries[1],
-            dribbles_success=general_stat.dribbles_success[1],
-            corners_won=general_stat.corners_won[1],
-            possession_lost_defensive=general_stat.possession_lost_defensive[1],
-            possession_lost_midfield=general_stat.possession_lost_midfield[1],
-            offsides=general_stat.offsides[1],
-            ball_recoveries_attacking=defence_stat.ball_recoveries_attacking[1],
-            interceptions=defence_stat.interceptions[1],
-            ball_recoveries_midfield=defence_stat.ball_recoveries_midfield[1],
-            ball_recoveries_defensive=defence_stat.ball_recoveries_defensive[1],
-            tackles=defence_stat.tackles[1],
-            clearances=defence_stat.clearances[1],
-            fouls_conceded=discipline_stat.fouls_conceded[1],
-            fouls_won=general_stat.fouls_won[1],
-            cards_yellow=discipline_stat.cards_yellow[1],
-            cards_red=discipline_stat.cards_red[1],
+            through_balls=distribution_map[time_in_match].through_balls[1],
+            penalty_area_entries=distribution_map[time_in_match].penalty_area_entries[1],
+            open_play_crosses=distribution_map[time_in_match].open_play_crosses[1],
+            final_thirds_entries=distribution_map[time_in_match].final_thirds_entries[1],
+            dribbles_success=general_map[time_in_match].dribbles_success[1],
+            corners_won=general_map[time_in_match].corners_won[1],
+            possession_lost_defensive=general_map[time_in_match].possession_lost_defensive[1],
+            possession_lost_midfield=general_map[time_in_match].possession_lost_midfield[1],
+            offsides=general_map[time_in_match].offsides[1],
+            ball_recoveries_attacking=defence_map[time_in_match].ball_recoveries_attacking[1],
+            interceptions=defence_map[time_in_match].interceptions[1],
+            ball_recoveries_midfield=defence_map[time_in_match].ball_recoveries_midfield[1],
+            ball_recoveries_defensive=defence_map[time_in_match].ball_recoveries_defensive[1],
+            tackles=defence_map[time_in_match].tackles[1],
+            clearances=defence_map[time_in_match].clearances[1],
+            fouls_conceded=discipline_map[time_in_match].fouls_conceded[1],
+            fouls_won=general_map[time_in_match].fouls_won[1],
+            cards_yellow=discipline_map[time_in_match].cards_yellow[1],
+            cards_red=discipline_map[time_in_match].cards_red[1],
         )
-        liverpool_full_time_stats.append(TeamMomentumStats(
+        home_team_full_time_stats.append(TeamMomentumStats(
             time_in_match=stat.time_in_match,
-            stats=liverpool_stats
+            stats=home_team_stats
         ))
-        real_madrid_full_time_stats.append(TeamMomentumStats(
+        away_team_full_time_stats.append(TeamMomentumStats(
             time_in_match=stat.time_in_match,
-            stats=real_madrid_stats
+            stats=away_team_stats
         ))
-    if not liverpool_full_time_stats[0].time_in_match.startswith("0"):
-        liverpool_full_time_stats.reverse()
-        real_madrid_full_time_stats.reverse()
+    if not home_team_full_time_stats[0].time_in_match.startswith("0"):
+        home_team_full_time_stats.reverse()
+        away_team_full_time_stats.reverse()
     print("Fetched stats from DB")
-    return liverpool_full_time_stats, real_madrid_full_time_stats
+    return home_team_full_time_stats, away_team_full_time_stats
 
 
 async def convert_to_seconds(time_in_match: str) -> int:
@@ -196,10 +203,10 @@ async def calculate_difference_stats(previous_stats: MomentumUsedStats, current_
     )
     
 async def calculate_threat_score(action_list: list[TeamMomentumStats], lambda_value: LambdaEnumForDuration, current_time: str) -> float:
-    threat_score = 50.0
+    threat_score = 100.0
     for action in action_list:
         stats = action.stats
-        threat_contribution: float = (
+        threat_contribution: float = 100.0 * (
             1.0 * stats.goals * 1 +
             1.0 * stats.shots_on_target * 0.3 +
             1.0 * stats.shots_inside_box * 0.15 +
@@ -280,38 +287,62 @@ async def calculate_momentum_stats(team_stats: list[TeamMomentumStats], lambda_v
             threat_score=threat_score
         ))
         print(f"Calculated threat score for time {time_in_match}: {threat_score}")
+        previous_momentum_stats = stat
     return threat_scores
 
 
 
 async def calculate_full_momentum():
-    liverpool_stats, real_madrid_stats = await get_stats_from_db()
+    home_team_stats, away_team_stats = await get_stats_from_db()
     print("Starting momentum calculations")
-    print("Calculating Liverpool momentum")
-    liverpool_momentum = await calculate_momentum_stats(liverpool_stats, LambdaEnumForDuration.FIVE_MINUTES)
-    print("Liverpool momentum calculation complete")
-    print("Calculating Real Madrid momentum")
-    real_madrid_momentum = await calculate_momentum_stats(real_madrid_stats, LambdaEnumForDuration.FIVE_MINUTES)
-    print("Real Madrid momentum calculation complete")
-    return liverpool_momentum, real_madrid_momentum
-        
-        
+    print("Calculating Home Team momentum")
+    home_team_momentum = await calculate_momentum_stats(home_team_stats, LambdaEnumForDuration.FIVE_MINUTES)
+    print("Home Team momentum calculation complete")
+    print("Calculating Away Team momentum")
+    away_team_momentum = await calculate_momentum_stats(away_team_stats, LambdaEnumForDuration.FIVE_MINUTES)
+    print("Away Team momentum calculation complete")
+    return home_team_momentum, away_team_momentum
+
 
 if __name__ == "__main__":
     import asyncio
     import json
 
-    liverpool_momentum, real_madrid_momentum = asyncio.run(calculate_full_momentum())
+    home_team_momentum, away_team_momentum = asyncio.run(calculate_full_momentum())
     momentum_index = []
-    for lm, rm in zip(liverpool_momentum, real_madrid_momentum):
-        momentum_score = lm.threat_score / (lm.threat_score + rm.threat_score) * 100 if (lm.threat_score + rm.threat_score) != 0 else 50.0
-        print(f"At time {lm.time_in_match}, Liverpool Threat Score: {lm.threat_score}, Real Madrid Threat Score: {rm.threat_score}, Momentum Index: {momentum_score}")
+    momentum_index_first_half = []
+    momentum_index_second_half = []
+    check_second_half = False
+    for hm, am in zip(home_team_momentum, away_team_momentum):
+        momentum_score = hm.threat_score / (hm.threat_score + am.threat_score) * 100 if (hm.threat_score + am.threat_score) != 0 else 50.0
+        print(f"At time {hm.time_in_match}, Home Team Threat Score: {hm.threat_score}, Away Team Threat Score: {am.threat_score}, Momentum Index: {momentum_score}")
+
+        if hm.time_in_match.startswith("45:") and momentum_index[-1]["time_in_match"].startswith("45+"):
+            check_second_half = True
+        if not check_second_half:
+            momentum_index_first_half.append({
+            "time_in_match": hm.time_in_match,
+                "home_team_threat_score": hm.threat_score,
+                "away_team_threat_score": am.threat_score,
+                "momentum_index": momentum_score
+            })
+        else:
+            momentum_index_second_half.append({
+                "time_in_match": hm.time_in_match,
+                "home_team_threat_score": hm.threat_score,
+                "away_team_threat_score": am.threat_score,
+                "momentum_index": momentum_score
+            })
         momentum_index.append({
-            "time_in_match": lm.time_in_match,
-            "liverpool_threat_score": lm.threat_score,
-            "real_madrid_threat_score": rm.threat_score,
+            "time_in_match": hm.time_in_match,
+            "home_team_threat_score": hm.threat_score,
+            "away_team_threat_score": am.threat_score,
             "momentum_index": momentum_score
         })
 
     with open("momentum_index.json", "w") as f:
-        json.dump(momentum_index, f)
+        json.dump(momentum_index, f, indent=4)
+    with open("momentum_index_first_half.json", "w") as f:
+        json.dump(momentum_index_first_half, f, indent=4)
+    with open("momentum_index_second_half.json", "w") as f:
+        json.dump(momentum_index_second_half, f, indent=4)

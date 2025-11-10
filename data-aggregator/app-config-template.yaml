@@ -1,3 +1,8 @@
 mongo:
-  uri: "mongodb://mongodb:mongodb@131.153.239.187:27037/"
+  uri: ""
   db_name: "match_stats_db_test"
+
+match:
+  home_team: "Team A"
+  away_team: "Team B"
+  url: "http://example.com/match-data"

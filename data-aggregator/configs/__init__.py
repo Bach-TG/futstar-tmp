@@ -8,6 +8,7 @@ from dotenv import load_dotenv
 from opentelemetry.instrumentation.logging import LoggingInstrumentor
 from pydantic import BaseModel
 
+from .match_config import MatchConfig
 from .mongo_config import MongoConfig
 
 # HACK: This service needs to initialize the logging instrumentor before any logging is done.
@@ -44,6 +45,7 @@ def expand_env_vars(obj: Any) -> Any:
 
 class AppConfig(BaseModel):
     mongo: MongoConfig
+    match: MatchConfig
 
 
 def load_config(config_path: str = "app-config.yaml") -> AppConfig:
@@ -99,3 +101,4 @@ except Exception as e:
     _config = None
 
 mongo_config = _config.mongo if _config else None
+match_config = _config.match if _config else None

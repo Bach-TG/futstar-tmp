@@ -13,6 +13,7 @@ from selenium.webdriver.support.ui import WebDriverWait
 from webdriver_manager.chrome import ChromeDriverManager
 
 from clients import Clients
+from configs import match_config
 from mongo.schemas import MatchDisciplineStats
 
 mongo_client = Clients.get_mongo_client()
@@ -207,7 +208,7 @@ async def main():
     driver = webdriver.Chrome(service=service, options=options)
     print("Đã khởi động thành công.")
 
-    url = "https://dataviz.theanalyst.com/opta-football-match-centre/?competitionId=5&seasonId=2025&matchId=2601848#tab-team-stats"
+    url = match_config.url
 
     await mongo_client.initialize()
     
