@@ -19,7 +19,7 @@ class LambdaEnumForDuration(float, Enum):
     THIRTY_SECONDS = 0.0693
     TWO_MINUTES = 0.0347
     THREE_MINUTES = 0.0154
-    FIVE_MINUTES = 0.0077
+    FIVE_MINUTES = 0.0046
 
 
 mongo_client = Clients.get_mongo_client()
