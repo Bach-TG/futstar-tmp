@@ -207,6 +207,57 @@ async def get_ended_matches():
     }
 
 
+@router.get("/all", response_model=dict[str, MatchMetadata], status_code=status.HTTP_200_OK)
+async def get_all_matches():
+    """**Fetch all matches regardless of status.**
+    Returns:
+    - **dict[str, MatchMetadata]**: Dictionary of all matches keyed by match ID.
+        - Each value is a MatchMetadata object containing details about the match.
+    """
+    # Placeholder implementation
+    match1 = MatchMetadata(
+        status="Scheduled",
+        match_id="match_1",
+        home_team="Team A",
+        away_team="Team B",
+        competition="Premier League",
+        home_team_logo="http://example.com/team_a_logo.png",
+        away_team_logo="http://example.com/team_b_logo.png",
+        match_date="2024-09-01T15:00:00Z",
+        home_team_score=None,
+        away_team_score=None
+    )
+    match2 = MatchMetadata(
+        status="Live",
+        match_id="match_live_1",
+        home_team="Team E",
+        away_team="Team F",
+        competition="Serie A",
+        home_team_logo="http://example.com/team_e_logo.png",
+        away_team_logo="http://example.com/team_f_logo.png",
+        match_date="2024-09-01T15:00:00Z",
+        home_team_score=1,
+        away_team_score=0
+    )
+    match3 = MatchMetadata(
+        status="Ended",
+        match_id="match_ended_1",
+        home_team="Team G",
+        away_team="Team H",
+        competition="Bundesliga",
+        home_team_logo="http://example.com/team_g_logo.png",
+        away_team_logo="http://example.com/team_h_logo.png",
+        match_date="2024-08-30T15:00:00Z",
+        home_team_score=2,
+        away_team_score=2
+    )
+
+    return {
+        "match_1": match1,
+        "match_live_1": match2,
+        "match_ended_1": match3
+    }
+
 
 
 
