@@ -9,7 +9,7 @@ router = APIRouter(
     tags=["matches"],
 )
 
-@router.get("/{match_id}/metadata", response_model=MatchMetadata, status_code=status.HTTP_200_OK)
+@router.get("/metadata", response_model=MatchMetadata, status_code=status.HTTP_200_OK)
 async def get_match_metadata(match_id: str):
     """**Fetch match metadata by match ID.**
     Inputs:
@@ -26,6 +26,7 @@ async def get_match_metadata(match_id: str):
         - `match_date`: Date and time of the match.
         - `home_team_score`: Current score of the home team (if status is 'Live' or 'Ended').
         - `away_team_score`: Current score of the away team (if status is 'Live' or 'Ended').
+        - `time_in_match`: Current time in the match (if status is 'Live').
     """
     # Placeholder implementation
     return MatchMetadata(
@@ -41,7 +42,7 @@ async def get_match_metadata(match_id: str):
         away_team_score=None
     )
 
-@router.get("/{match_id}/events", status_code=status.HTTP_200_OK)
+@router.get("/events", status_code=status.HTTP_200_OK)
 async def get_match_events(match_id: str):
     """**Fetch match events by match ID.**
     Inputs:
@@ -63,7 +64,7 @@ async def get_match_events(match_id: str):
     )
 
 
-@router.get("/{match_id}/stats", status_code=status.HTTP_200_OK)
+@router.get("/stats", status_code=status.HTTP_200_OK)
 async def get_match_stats(match_id: str):
     """**Fetch match statistics by match ID.**
     Inputs:
@@ -121,6 +122,14 @@ async def get_scheduled_matches():
     Returns:
     - **dict[datetime, MatchMetadata]**: Dictionary of scheduled matches keyed by match date.
         - Each value is a MatchMetadata object containing details about the match.
+            - `status`: 'Scheduled'
+            - `match_id`: Unique identifier for the match.
+            - `home_team`: Name of the home team.
+            - `away_team`: Name of the away team.
+            - `competition`: Name of the competition.
+            - `home_team_logo`: URL to the home team's logo.
+            - `away_team_logo`: URL to the away team's logo.
+            - `match_date`: Date and time of the match.
     """
     # Placeholder implementation
     from datetime import datetime, timedelta
@@ -161,6 +170,17 @@ async def get_live_matches():
     Returns:
     - **dict[str, MatchMetadata]**: Dictionary of live matches keyed by match ID.
         - Each value is a MatchMetadata object containing details about the match.
+            - `status`: 'Live'
+            - `match_id`: Unique identifier for the match.
+            - `home_team`: Name of the home team.
+            - `away_team`: Name of the away team.
+            - `competition`: Name of the competition.
+            - `home_team_logo`: URL to the home team's logo.
+            - `away_team_logo`: URL to the away team's logo.
+            - `match_date`: Date and time of the match.
+            - `home_team_score`: Current score of the home team.
+            - `away_team_score`: Current score of the away team.
+            - `time_in_match`: Current time in the match.
     """
     # Placeholder implementation
     match_live = MatchMetadata(
@@ -173,7 +193,8 @@ async def get_live_matches():
         away_team_logo="http://example.com/team_f_logo.png",
         match_date="2024-09-01T15:00:00Z",
         home_team_score=1,
-        away_team_score=0
+        away_team_score=0,
+        time_in_match="45+1"
     )
 
     return {
@@ -187,6 +208,16 @@ async def get_ended_matches():
     Returns:
     - **dict[str, MatchMetadata]**: Dictionary of ended matches keyed by match ID.
         - Each value is a MatchMetadata object containing details about the match.
+            - `status`: 'Ended'
+            - `match_id`: Unique identifier for the match.
+            - `home_team`: Name of the home team.
+            - `away_team`: Name of the away team.
+            - `competition`: Name of the competition.
+            - `home_team_logo`: URL to the home team's logo.
+            - `away_team_logo`: URL to the away team's logo.
+            - `match_date`: Date and time of the match.
+            - `home_team_score`: Final score of the home team.
+            - `away_team_score`: Final score of the away team.
     """
     # Placeholder implementation
     match_ended = MatchMetadata(
@@ -213,6 +244,17 @@ async def get_all_matches():
     Returns:
     - **dict[str, MatchMetadata]**: Dictionary of all matches keyed by match ID.
         - Each value is a MatchMetadata object containing details about the match.
+            - `status`: 'Scheduled', 'Live', or 'Ended'
+            - `match_id`: Unique identifier for the match.
+            - `home_team`: Name of the home team.
+            - `away_team`: Name of the away team.
+            - `competition`: Name of the competition.
+            - `home_team_logo`: URL to the home team's logo.
+            - `away_team_logo`: URL to the away team's logo.
+            - `match_date`: Date and time of the match.
+            - `home_team_score`: Score of the home team (if applicable).
+            - `away_team_score`: Score of the away team (if applicable).
+            - `time_in_match`: Current time in the match (if status is 'Live').
     """
     # Placeholder implementation
     match1 = MatchMetadata(

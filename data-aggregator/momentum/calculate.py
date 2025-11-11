@@ -335,8 +335,6 @@ if __name__ == "__main__":
             })
         momentum_index.append({
             "time_in_match": hm.time_in_match,
-            "home_team_threat_score": hm.threat_score,
-            "away_team_threat_score": am.threat_score,
             "momentum_index": momentum_score
         })
 

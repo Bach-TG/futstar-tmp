@@ -14,6 +14,7 @@ class MatchMetadata(BaseModel):
     match_date: str  # ISO 8601 format
     home_team_score: int | None = None
     away_team_score: int | None = None
+    time_in_match: str | None = None  # e.g., "45:00" for live matches
     
 class Event(BaseModel):
     event_type: Literal['Goal', 'Yellow Card', 'Red Card', 'Substitution']
