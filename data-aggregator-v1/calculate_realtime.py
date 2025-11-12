@@ -8,7 +8,7 @@ from momentum.calculate import MomentumUsedStats, TeamMomentumStats
 
 
 class LambdaEnumForDuration(float, Enum):
-    FIVE_MINUTES = 0.0046
+    FIVE_MINUTES = math.log(2) / 120
 
 
 async def convert_to_seconds(time_in_match: str) -> int:
