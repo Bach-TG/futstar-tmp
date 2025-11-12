@@ -1,6 +1,6 @@
 from fastapi import APIRouter, status
-from schemas.momentum import MomentumIndex
 
+from schemas.momentum import MomentumIndex
 
 router = APIRouter(
     prefix="/momentum",
@@ -68,12 +68,12 @@ async def get_momentum_index_full_match(match_id: str):
     """
     # Placeholder implementation
     sample_data = []
-    with open("momentum_index.json", "r") as f:
+    with open("momentum_index_filled.json", "r") as f:
         import json
         data = json.load(f)
         for entry in data:
             sample_data.append(MomentumIndex(
                 time_in_match=entry["time_in_match"],
-                momentum_value=entry["momentum_index"]
+                momentum_value=entry["momentum_value"]
             ))
     return sample_data

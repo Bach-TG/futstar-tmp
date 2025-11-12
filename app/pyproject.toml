@@ -32,6 +32,8 @@ dependencies = [
   "prefect>=3.4.16",
   "curl-cffi>=0.13.0",
   "demjson3>=3.0.6",
+  "websockets>=15.0.1",
+  "websocat>=1.13.0",
 ]
 
 [tool.setuptools.packages.find]
