@@ -1,0 +1,19 @@
+services:
+  futstar-data:
+    build: .
+    image: futstar/data-aggregator:latest
+    container_name: futstar-data
+    ports:
+      - "8088:8088"
+    environment:
+      MONGO_URI: "mongodb://mongodb:mongodb@131.153.239.187:27037/"
+    shm_size: "2gb" # Chrome cần shm lớn để nhanh/ổn định
+    deploy:
+      resources:
+        reservations:
+          cpus: "1.0"
+          memory: 1G
+        limits:
+          cpus: "2.0"
+          memory: 2G
+    restart: unless-stopped
