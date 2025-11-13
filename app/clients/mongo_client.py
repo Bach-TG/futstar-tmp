@@ -4,7 +4,7 @@ from beanie import init_beanie
 from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 
 from configs import get_logger, mongo_config
-from mongo.schemas import DocumentModels
+from schemas.mongo.collections import DocumentModels
 from services.base_singleton import SingletonMeta
 
 logger = get_logger(__name__)

@@ -1,6 +1,15 @@
-from fastapi import APIRouter, status
+import asyncio
+from datetime import datetime, timezone
+from typing import Literal
+from uuid import UUID
 
-from schemas.momentum import MomentumIndex
+from fastapi import APIRouter, HTTPException, status
+
+from backend.momentum import MomentumOperations
+from hooks.error import ResourceNotFound
+from schemas.momentum import MomentumIndex, MomentumPositions, PositionPnlUpdate
+from schemas.response import ApiResponse
+from utils import hasher
 
 router = APIRouter(
     prefix="/momentum",
@@ -8,54 +17,9 @@ router = APIRouter(
 )
 
 
-# @router.get("/5m", response_model=list[MomentumIndex], status_code=status.HTTP_200_OK)
-# async def get_momentum_index_5m(match_id: str):
-#     """**Fetch momentum index data for a specific match 5 minutes interval.**
-#     Inputs:
-#     - **match_id**: Unique identifier for the match.
-#     Returns:
-#     - **list[MomentumIndex]**: List of MomentumIndex objects representing momentum over time.
-#         - Each MomentumIndex contains:
-#             - `time_in_match`: Time in the match (e.g., "45:00").
-#             - `momentum_value`: Momentum value at that time (e.g., 0.75 representing 75% momentum).
-#     """
-#     # Placeholder implementation
-#     sample_data = [
-#         MomentumIndex(time_in_match="00:00", momentum_value=50.0),
-#         MomentumIndex(time_in_match="00:03", momentum_value=60.0),
-#         MomentumIndex(time_in_match="00:07", momentum_value=40.0),
-#         MomentumIndex(time_in_match="00:09", momentum_value=70.0),
-#         MomentumIndex(time_in_match="00:12", momentum_value=65.0),
-#         MomentumIndex(time_in_match="00:15", momentum_value=80.0),
-#         MomentumIndex(time_in_match="00:16", momentum_value=75.0),
-#     ]
-#     return sample_data
-
-# @router.get("/10m", response_model=list[MomentumIndex], status_code=status.HTTP_200_OK)
-# async def get_momentum_index_10m(match_id: str):
-#     """**Fetch momentum index data for a specific match 10 minutes interval.**
-#     Inputs:
-#     - **match_id**: Unique identifier for the match.
-#     Returns:
-#     - **list[MomentumIndex]**: List of MomentumIndex objects representing momentum over time.
-#         - Each MomentumIndex contains:
-#             - `time_in_match`: Time in the match (e.g., "45:00").
-#             - `momentum_value`: Momentum value at that time (e.g., 0.75 representing 75% momentum).
-#     """
-#     # Placeholder implementation
-#     sample_data = [
-#         MomentumIndex(time_in_match="00:00", momentum_value=50.0),
-#         MomentumIndex(time_in_match="00:10", momentum_value=55.0),
-#         MomentumIndex(time_in_match="00:20", momentum_value=60.0),
-#         MomentumIndex(time_in_match="00:30", momentum_value=65.0),
-#         MomentumIndex(time_in_match="00:40", momentum_value=70.0),
-#         MomentumIndex(time_in_match="00:50", momentum_value=75.0),
-#         MomentumIndex(time_in_match="01:00", momentum_value=80.0),
-#     ]
-#     return sample_data
 
 
-@router.get("/full_matches", response_model=list[MomentumIndex], status_code=status.HTTP_200_OK)
+@router.get("/full_match_index", response_model=list[MomentumIndex], status_code=status.HTTP_200_OK)
 async def get_momentum_index_full_match(match_id: str):
     """**Fetch momentum index data for a specific match full match interval.**
     Inputs:
@@ -66,14 +30,80 @@ async def get_momentum_index_full_match(match_id: str):
             - `time_in_match`: Time in the match (e.g., "45:00").
             - `momentum_value`: Momentum value at that time (e.g., 0.75 representing 75% momentum).
     """
-    # Placeholder implementation
-    sample_data = []
-    with open("momentum_index_filled.json", "r") as f:
-        import json
-        data = json.load(f)
-        for entry in data:
-            sample_data.append(MomentumIndex(
-                time_in_match=entry["time_in_match"],
-                momentum_value=entry["momentum_value"]
-            ))
-    return sample_data
+    try:
+        return await MomentumOperations.get_momentum_index_full_match(match_id)
+    except ResourceNotFound:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=f"Momentum index data for match ID {match_id} not found.")
+
+
+
+@router.get("/positions", response_model=dict[datetime, MomentumPositions], status_code=status.HTTP_200_OK)
+async def get_positions_history(user_id: str, match_id: str):
+    """**Fetch user momentum positions by user ID (Long / Short).**
+    Inputs:
+    - **user_id**: Unique identifier for the user.
+    - **match_id**: Unique identifier for the match.
+    Returns:
+    - **UserPositions**: Momentum positions held by the user.
+        - `positions`: Dictionary of positions keyed by timestamp.
+            - Each position includes:
+                - `position_id`: Unique identifier for the position.
+                - `type`: Type of position ('Long' or 'Short').
+                - `duration`: Duration of the position ("3m", "5m", "10m").
+                - `entry`: Entry momentum value of the position.
+                - `pnl`: Profit and loss of the position.
+                - `amount`: Amount of the position.
+                - `timestamp`: Timestamp of the position.
+                - `user_id`: Unique identifier for the user.
+                - `match_id`: Unique identifier for the match.
+                - `status`: Status of the position ("Open" or "Closed").
+                - `time_in_match`: Time in match when the position was entered.
+    """
+    return await MomentumOperations.get_positions_history(user_id, match_id)
+
+
+@router.post("/positions", response_model=ApiResponse, status_code=status.HTTP_201_CREATED)
+async def create_position(user_id: str, match_id: str, time_in_match: str, type: Literal['Long', 'Short'], entry: float, amount: float, duration: Literal["3m", "5m", "10m"] = "5m"):
+    """**Create a new momentum position for a user (Long / Short).**
+    Inputs:
+    - **user_id**: Unique identifier for the user.
+    - **match_id**: Unique identifier for the match.
+    - **type**: Type of position ('Long' or 'Short').
+    - **entry**: Entry of the position.
+    - **amount**: Amount for the position.
+    - **duration**: Duration of the position ("3m", "5m", "10m"), default is "5m".
+    Returns:
+    - ApiResponse: Confirmation of position creation.
+        - `success`: Indicates if the operation was successful.
+        - `status_code`: HTTP status code of the response.
+        - `message`: Confirmation message.
+        - `data`: Details of the created position including timestamp.
+            - Each position includes:
+                - `position_id`: Unique identifier for the position.
+                - `pnl`: Profit and loss of the position.
+                - `time_left`: Time left for the position in seconds.
+    """
+    timestamp = datetime.now(timezone.utc)
+    position_id = hasher.get_hash(f"{user_id}-{match_id}-{timestamp.isoformat()}")
+    _ = asyncio.create_task(MomentumOperations.create_position(
+        user_id=user_id,
+        match_id=match_id,
+        type=type,
+        entry=entry,
+        amount=amount,  
+        duration=duration,
+        timestamp=timestamp,
+        position_id=position_id,
+        time_in_match=time_in_match
+    ))
+    position_pnl = PositionPnlUpdate(
+        position_id=str(position_id),
+        pnl=0.0,
+        time_left=int(duration.replace("m", "")) * 60
+    )
+    return ApiResponse(
+        success=True,
+        status_code=status.HTTP_201_CREATED,
+        message="Position created successfully.",
+        data=position_pnl.model_dump()
+    )

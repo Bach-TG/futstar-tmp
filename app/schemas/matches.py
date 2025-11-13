@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel
@@ -11,7 +12,7 @@ class MatchMetadata(BaseModel):
     competition: str
     home_team_logo: str
     away_team_logo: str
-    match_date: str  # ISO 8601 format
+    match_date: datetime | None = None  # ISO 8601 format
     home_team_score: int | None = None
     away_team_score: int | None = None
     time_in_match: str | None = None  # e.g., "45:00" for live matches

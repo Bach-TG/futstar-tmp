@@ -7,11 +7,8 @@ from pydantic import BaseModel
 class UserBalance(BaseModel):
     user_id: str
     balance: float
+    wallet_address: str | None = None
 
 
-class MomentumPositions(BaseModel):
-    type: Literal['Long', 'Short']
-    duration: int  # in seconds
-    entry_price: float
-    pnl: float
+
 

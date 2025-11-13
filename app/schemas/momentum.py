@@ -1,6 +1,29 @@
+from datetime import datetime
+from typing import Literal
+
 from pydantic import BaseModel
 
 
 class MomentumIndex(BaseModel):
     time_in_match: str  # e.g., "45:00"
     momentum_value: float  # e.g., 0.75 representing 75% momentum
+
+
+class MomentumPositions(BaseModel):
+    position_id: str
+    type: Literal['Long', 'Short']
+    duration: Literal["3m", "5m", "10m"] 
+    entry: float
+    pnl: float
+    amount: float
+    timestamp: datetime
+    user_id: str
+    match_id: str
+    time_in_match: str
+    status: Literal["Open", "Closed"] = "Open"
+
+
+class PositionPnlUpdate(BaseModel):
+    position_id: str
+    pnl: float
+    time_left: int  # in seconds

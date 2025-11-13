@@ -2,16 +2,16 @@ from datetime import datetime, timezone
 from typing import Literal
 from uuid import UUID, uuid4
 
-from beanie import Document
+from beanie import Document, Link
 from pydantic import BaseModel, Field
 
 
-class MatchMetadata(Document):
+class MatchMetadataDB(Document):
     id: UUID = Field(default_factory=uuid4, description="Unique identifier for the match")
     status: Literal["Scheduled", "Live", "Ended"] = Field(default="Scheduled", description="Status of the match (Scheduled, Live, Ended)")
     home_team: str = Field(default=..., description="Name of the home team")
     away_team: str = Field(default=..., description="Name of the away team")
-    match_time: datetime = Field(default=..., description="Date and time of the match")
+    match_time: datetime | None = None
     competition: str = Field(default=..., description="Name of the competition or league")
     home_team_logo: str = Field(default=..., description="URL to the home team logo")
     away_team_logo: str = Field(default=..., description="URL to the away team logo")
@@ -24,7 +24,7 @@ class MatchMetadata(Document):
 
 
 
-class UserMetadata(Document):
+class UserMetadataDB(Document):
     id: UUID = Field(default_factory=uuid4, description="Unique identifier for the user match metadata")
     wallet_address: str = Field(default=..., description="User's wallet address")
     balance: float = Field(default=..., description="User's balance in the application")
@@ -37,21 +37,35 @@ class UserMetadata(Document):
 
 
 
-class PositionHistory(Document):
+class PositionHistoryDB(Document):
     id: UUID = Field(default_factory=uuid4, description="Unique identifier for the transaction history")
     type: Literal["Long", "Short"] = Field(default=..., description="Type of the transaction (Long or Short)")
     amount: float = Field(default=..., description="Amount of the transaction")
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), description="Timestamp of the transaction")
-    duration: int = Field(default=..., description="Duration of the transaction in seconds")
-    entry_price: float = Field(default=..., description="Entry price for the transaction")
+    duration: Literal["3m", "5m", "10m"] = Field(default=..., description="Duration of the transaction")
+    entry_value: float = Field(default=..., description="Entry price for the transaction")
     pnl: float = Field(default=..., description="Profit and Loss for the transaction")
-
+    user_id: str = Field(default=..., description="Unique identifier for the user")
+    match_id: str = Field(default=..., description="Unique identifier for the match")
+    status: Literal["Open", "Closed"] = Field(default="Open", description="Status of the position (Open or Closed)")
+    time_in_match_entry: str = Field(default=..., description="Time in match when the position was entered")
     class Settings:
         name = "position_history"  # Collection name in MongoDB
         validate_on_save = True
 
 
-class Ma
+# class MatchStatsDB(Document):
+#     id: UUID = Field(default_factory=uuid4, description="Unique identifier for the match statistics")
+#     match: Link[MatchMetadataDB] = Field(default=..., description="Reference to the associated match metadata")
+#     stats_data: dict = Field(default=..., description="Dictionary containing various match statistics")
+
+#     class Settings:
+#         name = "match_stats"  # Collection name in MongoDB
+#         validate_on_save = True
+
+
+
+DocumentModels = [MatchMetadataDB, UserMetadataDB, PositionHistoryDB]
     
 
 
