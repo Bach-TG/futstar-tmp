@@ -25,6 +25,7 @@ async def websocket_endpoint(websocket: WebSocket, match_id: str):
     await websocket.accept()
     with open(f"momentum_index_{match_id}.json", "r") as f:
         sample_data = json.load(f)
+    print(f"Loaded momentum index data for match {match_id}.")
     clients[match_id] = websocket
     try:
         for item in sample_data:

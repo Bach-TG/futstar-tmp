@@ -32,7 +32,7 @@ class MatchOperations:
             competition=match.competition,
             home_team_logo=match.home_team_logo,
             away_team_logo=match.away_team_logo,
-            match_date=match.match_time.isoformat(),
+            match_date=match.match_time.isoformat() if match.match_time else None,
             home_team_score=None,
             away_team_score=None,
             time_in_match=None,
