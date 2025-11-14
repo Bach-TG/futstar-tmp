@@ -31,7 +31,9 @@ async def websocket_endpoint(websocket: WebSocket, match_id: str):
         for item in sample_data:
             momentum = MomentumIndex(
                 time_in_match=item["time_in_match"],
-                momentum_value=item["momentum_index"]
+                momentum_value=item["momentum_index"],
+                home_goals=item["home_goals"],
+                away_goals=item["away_goals"]
             )
             await websocket.send_json(momentum.model_dump())
             await asyncio.sleep(1)
