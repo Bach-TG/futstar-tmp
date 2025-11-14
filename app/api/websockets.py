@@ -48,7 +48,7 @@ async def websocket_endpoint(websocket: WebSocket, match_id: str):
 async def position_websocket_endpoint(websocket: WebSocket, position_id: str):
     await websocket.accept()
     clients[position_id] = websocket
-    await websocket.send_json(f"Connected to position {position_id} updates.")
+    # await websocket.send_json(f"Connected to position {position_id} updates.")
     try:
         position_db = await PositionHistoryDB.find_one(PositionHistoryDB.id == UUID(position_id))
         if not position_db:
