@@ -49,7 +49,7 @@ async def get_positions_history(user_id: str, match_id: str):
             - Each position includes:
                 - `position_id`: Unique identifier for the position.
                 - `type`: Type of position ('Long' or 'Short').
-                - `duration`: Duration of the position ("3m", "5m", "10m").
+                - `duration`: Duration of the position ("30s", "1m", "2m", "3m", "5m", "10m").
                 - `entry`: Entry momentum value of the position.
                 - `pnl`: Profit and loss of the position.
                 - `amount`: Amount of the position.
@@ -63,7 +63,7 @@ async def get_positions_history(user_id: str, match_id: str):
 
 
 @router.post("/positions", response_model=ApiResponse, status_code=status.HTTP_201_CREATED)
-async def create_position(user_id: str, match_id: str, time_in_match: str, type: Literal['Long', 'Short'], entry: float, amount: float, duration: Literal["3m", "5m", "10m"] = "5m"):
+async def create_position(user_id: str, match_id: str, time_in_match: str, type: Literal['Long', 'Short'], entry: float, amount: float, duration: Literal["30s", "1m", "2m", "3m", "5m", "10m"] = "5m"):
     """**Create a new momentum position for a user (Long / Short).**
     Inputs:
     - **user_id**: Unique identifier for the user.
@@ -71,7 +71,7 @@ async def create_position(user_id: str, match_id: str, time_in_match: str, type:
     - **type**: Type of position ('Long' or 'Short').
     - **entry**: Entry of the position.
     - **amount**: Amount for the position.
-    - **duration**: Duration of the position ("3m", "5m", "10m"), default is "5m".
+    - **duration**: Duration of the position ("30s", "1m", "2m", "3m", "5m", "10m"), default is "5m".
     Returns:
     - ApiResponse: Confirmation of position creation.
         - `success`: Indicates if the operation was successful.
@@ -99,7 +99,7 @@ async def create_position(user_id: str, match_id: str, time_in_match: str, type:
     position_pnl = PositionPnlUpdate(
         position_id=str(position_id),
         pnl=0.0,
-        time_left=int(duration.replace("m", "")) * 60
+        time_left=int(duration.replace("m", "")) * 60 if duration.find("m") != -1 else 30
     )
     return ApiResponse(
         success=True,

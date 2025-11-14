@@ -14,7 +14,7 @@ class MomentumIndex(BaseModel):
 class MomentumPositions(BaseModel):
     position_id: str
     type: Literal['Long', 'Short']
-    duration: Literal["3m", "5m", "10m"] 
+    duration: Literal["30s", "1m", "2m", "3m", "5m", "10m"] 
     entry: float
     pnl: float
     amount: float

@@ -53,7 +53,7 @@ class MomentumOperations:
         return positions
 
     @staticmethod
-    async def create_position(user_id: str, match_id: str, time_in_match: str, type: str, entry: float, amount: float, duration: Literal["3m", "5m", "10m"], timestamp: datetime, position_id: UUID) -> None:
+    async def create_position(user_id: str, match_id: str, time_in_match: str, type: str, entry: float, amount: float, duration: Literal["30s", "1m", "2m", "3m", "5m", "10m"], timestamp: datetime, position_id: UUID) -> None:
         position = PositionHistoryDB(
             id=position_id,
             user_id=user_id,

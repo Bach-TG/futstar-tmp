@@ -53,7 +53,7 @@ async def position_websocket_endpoint(websocket: WebSocket, position_id: str):
             sample_data = json.load(f)
         print("Loaded momentum index data for position updates.")
         momentum_index_map: dict[str, float] = {item["time_in_match"]: item["momentum_value"] for item in sample_data}
-        time_duration = int(position_db.duration.replace("m", "")) * 60
+        time_duration = int(position_db.duration.replace("m", "")) * 60 if position_db.duration.find("m") != -1 else 30
         time_now = position_db.time_in_match_entry
         while time_duration > 0:
             time_duration -= 1

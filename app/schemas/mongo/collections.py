@@ -42,7 +42,7 @@ class PositionHistoryDB(Document):
     type: Literal["Long", "Short"] = Field(default=..., description="Type of the transaction (Long or Short)")
     amount: float = Field(default=..., description="Amount of the transaction")
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), description="Timestamp of the transaction")
-    duration: Literal["3m", "5m", "10m"] = Field(default=..., description="Duration of the transaction")
+    duration: Literal["30s", "1m", "2m", "3m", "5m", "10m"] = Field(default=..., description="Duration of the transaction")
     entry_value: float = Field(default=..., description="Entry price for the transaction")
     pnl: float = Field(default=..., description="Profit and Loss for the transaction")
     user_id: str = Field(default=..., description="Unique identifier for the user")
