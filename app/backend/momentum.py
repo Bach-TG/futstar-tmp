@@ -2,6 +2,8 @@ from datetime import datetime
 from typing import Literal
 from uuid import UUID
 
+from beanie.operators import And
+
 from clients import Clients
 from configs import get_logger
 from hooks.error import ResourceNotFound
@@ -32,8 +34,7 @@ class MomentumOperations:
     @staticmethod
     async def get_positions_history(user_id: str, match_id: str) -> dict[datetime, MomentumPositions]:
         positions_cursor = PositionHistoryDB.find(
-            (PositionHistoryDB.user_id == user_id) &
-            (PositionHistoryDB.match_id == match_id)
+            And(PositionHistoryDB.user_id == user_id, PositionHistoryDB.match_id == match_id)
         )
         positions: dict[datetime, MomentumPositions] = {}
         async for position in positions_cursor:
