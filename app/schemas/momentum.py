@@ -29,3 +29,5 @@ class PositionPnlUpdate(BaseModel):
     position_id: str
     pnl: float
     time_left: int  # in seconds
+    current: float
+    entry: float

@@ -99,7 +99,9 @@ async def create_position(user_id: str, match_id: str, time_in_match: str, type:
     position_pnl = PositionPnlUpdate(
         position_id=str(position_id),
         pnl=0.0,
-        time_left=int(duration.replace("m", "")) * 60 if duration.find("m") != -1 else 30
+        time_left=int(duration.replace("m", "")) * 60 if duration.find("m") != -1 else 30,
+        current=entry,
+        entry=entry
     )
     return ApiResponse(
         success=True,

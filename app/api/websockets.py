@@ -75,7 +75,9 @@ async def position_websocket_endpoint(websocket: WebSocket, position_id: str):
                     current=momentum_index_map.get(position_db.time_in_match_entry),
                     D=1 if position_db.type == "Long" else -1
                 ),
-                time_left=time_duration
+                time_left=time_duration,
+                current=momentum_index_map.get(time_now),
+                entry=position_db.entry_value
             )
             await websocket.send_json(position_pnl.model_dump())
             await asyncio.sleep(1)
