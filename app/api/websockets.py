@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect, WebSocketException
 
 from configs import get_logger
-from schemas.momentum import MomentumPositions, PositionPnlUpdate
+from schemas.momentum import MomentumIndex, MomentumPositions, PositionPnlUpdate
 from schemas.mongo.collections import PositionHistoryDB
 from utils.calculate import calculate_pnl, next_second_time_in_match
 
@@ -29,7 +29,11 @@ async def websocket_endpoint(websocket: WebSocket, match_id: str):
     clients[match_id] = websocket
     try:
         for item in sample_data:
-            await websocket.send_json(item)
+            momentum = MomentumIndex(
+                time_in_match=item["time_in_match"],
+                momentum_value=item["momentum_value"]
+            )
+            await websocket.send_json(momentum.model_dump())
             await asyncio.sleep(1)
     except WebSocketDisconnect:
         clients.pop(match_id, None)
@@ -52,7 +56,11 @@ async def position_websocket_endpoint(websocket: WebSocket, position_id: str):
         with open(f"momentum_index_{position_db.match_id}.json", "r") as f:
             sample_data = json.load(f)
         print("Loaded momentum index data for position updates.")
-        momentum_index_map: dict[str, float] = {item["time_in_match"]: item["momentum_value"] for item in sample_data}
+        new_data = [MomentumIndex(
+            time_in_match=item["time_in_match"],
+            momentum_value=item["momentum_index"]
+        ) for item in sample_data]
+        momentum_index_map: dict[str, float] = {item.time_in_match: item.momentum_value for item in new_data}
         time_duration = int(position_db.duration.replace("m", "")) * 60 if position_db.duration.find("m") != -1 else 30
         time_now = position_db.time_in_match_entry
         while time_duration > 0:
