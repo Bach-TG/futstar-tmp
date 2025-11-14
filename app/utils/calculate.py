@@ -22,7 +22,10 @@ async def calculate_difference_time(previous_time: str, current_time: str, first
 
 async def calculate_pnl(entry: float, current: float, D: float) -> float:
     E = (entry - 0) / 100.0 if current >= entry else (100 - entry) / 100.0
-    return D * E * (abs(current - entry) / 100.0) * ((1.0) / (1.0 - E))
+    res = D * E * (abs(current - entry) / 100.0) * ((1.0) / (1.0 - E))
+    if abs(res) < 0.0001:
+        return 0.0
+    return res
 
 
 async def next_second_time_in_match(time_in_match: str) -> str:
