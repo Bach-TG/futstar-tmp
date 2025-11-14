@@ -1,3 +1,4 @@
+import json
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -24,7 +25,7 @@ class MomentumOperations:
             return [
                 MomentumIndex(
                     time_in_match=item["time_in_match"],
-                    momentum_value=item["momentum_value"]
+                    momentum_value=item["momentum_index"]
                 ) for item in data
             ]
         except ResourceNotFound:
