@@ -26,7 +26,8 @@ class MatchMetadataDB(Document):
 
 class UserMetadataDB(Document):
     id: UUID = Field(default_factory=uuid4, description="Unique identifier for the user match metadata")
-    wallet_address: str = Field(default=..., description="User's wallet address")
+    wallet_address: str | None = Field(default=None, description="User's wallet address")
+    telegram_handle: str | None = Field(default=None, description="User's Telegram handle")
     balance: float = Field(default=..., description="User's balance in the application")
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), description="Timestamp of the metadata record")
 
