@@ -9,3 +9,28 @@ services:
     restart: always
     ports:
       - "8234:8000"
+    expose:
+      - "8000"
+    networks:
+      - futstar_net
+
+  caddy:
+    image: caddy:latest
+    container_name: futstar-caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      - futstar_net
+
+networks:
+  futstar_net:
+
+volumes:
+  caddy_data:
+  caddy_config:
