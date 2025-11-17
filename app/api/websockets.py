@@ -161,6 +161,8 @@ async def position_websocket_endpoint(websocket: WebSocket, position_id: str):
         # Close gracefully after streaming all data
         await websocket.close(code=1000)
         logger.info(f"Position {position_id} stream completed successfully")
+        # position_db.status = "Closed"
+        # await position_db.save()
         
     except WebSocketDisconnect:
         logger.info(f"Client disconnected for position {position_id}")
@@ -190,5 +192,8 @@ async def position_websocket_endpoint(websocket: WebSocket, position_id: str):
             pass
     finally:
         # Always cleanup
+        position_db.status = "Closed"
+        await position_db.save()
         clients.pop(position_id, None)
         logger.info(f"Cleaned up client for position {position_id}")
+        
