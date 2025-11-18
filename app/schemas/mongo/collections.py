@@ -52,6 +52,7 @@ class PositionHistoryDB(Document):
     class Settings:
         name = "position_history"  # Collection name in MongoDB
         validate_on_save = True
+        indexes = ["id"]
 
 
 # class MatchStatsDB(Document):
