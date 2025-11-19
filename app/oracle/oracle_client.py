@@ -1,408 +1,314 @@
-import asyncio
 import json
 import os
 import struct
-from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, Dict, Sequence
 
+from dotenv import load_dotenv
+from solana.keypair import Keypair
+from solana.publickey import PublicKey
 from solana.rpc.async_api import AsyncClient
 from solana.rpc.types import TxOpts
-from solders.instruction import AccountMeta, Instruction
-from solders.keypair import Keypair
-from solders.message import Message
-from solders.pubkey import Pubkey
-from solders.transaction import Transaction
+from solana.system_program import SYS_PROGRAM_ID
+from solana.transaction import AccountMeta, Transaction, TransactionInstruction
+
+# Load .env ngay khi import
+load_dotenv()
 
 
-def _load_dotenv() -> None:
+def load_keypair_from_env() -> Keypair:
     """
-    Load ../.env (project root) into os.environ if it exists.
+    Đọc PRIVATE_KEY từ .env:
+
+      SOLANA_PRIVATE_KEY=[..64 số..]
+
+    Đây là đúng format file keypair JSON của Solana CLI.
     """
-    try:
-        root = Path(__file__).resolve().parent.parent
-        env_path = root / ".env"
-    except Exception:
-        return
+    raw = os.getenv("SOLANA_PRIVATE_KEY")
+    if not raw:
+        raise RuntimeError("Thiếu SOLANA_PRIVATE_KEY trong .env")
 
-    if not env_path.exists():
-        return
-
-    for line in env_path.read_text().splitlines():
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        if "=" not in line:
-            continue
-        key, value = line.split("=", 1)
-        key = key.strip()
-        value = value.strip()
-        if key and key not in os.environ:
-            os.environ[key] = value
-
-# Load .env immediately on import
-_load_dotenv()
-
-# ---------------------------------------------------------------------------
-# Config & IDL
-# ---------------------------------------------------------------------------
-
-IDL_PATH = Path(__file__).resolve().parent.parent / "idl" / "oracle.json"
-if not IDL_PATH.exists():
-    raise FileNotFoundError(f"IDL file not found at {IDL_PATH}")
-
-with IDL_PATH.open() as f:
-    _IDL = json.load(f)
-
-_PROGRAM_ID_STR = os.getenv("ORACLE_PROGRAM_ID") or _IDL.get("address")
-if not _PROGRAM_ID_STR:
-    raise RuntimeError("ORACLE_PROGRAM_ID is not set and IDL has no 'address' field")
-
-PROGRAM_ID = Pubkey.from_string(_PROGRAM_ID_STR)
-RPC_URL = os.getenv("SOLANA_RPC_URL", "https://api.devnet.solana.com")
-
-# Get instruction discriminator from IDL
-_INSTR_DISCRIMINATORS = {
-    ix["name"]: bytes(ix["discriminator"]) for ix in _IDL["instructions"]
-}
-
-INIT_SCORE_GROUP_DISC = _INSTR_DISCRIMINATORS["init_score_group"]
-UPDATE_SCORE_GROUP_DISC = _INSTR_DISCRIMINATORS["update_score_group"]
-END_MATCH_DISC = _INSTR_DISCRIMINATORS["end_match"]
-CLOSE_SCORE_GROUP_DISC = _INSTR_DISCRIMINATORS["close_score_group"]
-INIT_GLOBAL_CONFIG_DISC = _INSTR_DISCRIMINATORS["init_global_config"]
-
-# Seeds
-GLOBAL_CONFIG_SEED = b"global-config"
-SCORE_GROUP_SEED = b"score-group"
-
-SYSTEM_PROGRAM_ID = Pubkey.from_string("11111111111111111111111111111111")
-
-# ---------------------------------------------------------------------------
-# Borsh helpers
-# ---------------------------------------------------------------------------
-
-def _u64_le(value: int) -> bytes:
-    if value < 0 or value >= 1 << 64:
-        raise ValueError("u64 value out of range")
-    return struct.pack("<Q", int(value))
-
-
-def _u8(value: int) -> bytes:
-    if value < 0 or value >= 1 << 8:
-        raise ValueError("u8 value out of range")
-    return struct.pack("<B", int(value))
-
-
-def _borsh_vec_u64(values: Sequence[int]) -> bytes:
-    data = struct.pack("<I", len(values))  # u32 length
-    for v in values:
-        data += _u64_le(int(v))
-    return data
-
-
-def _borsh_bytes(data: bytes) -> bytes:
-    # Borsh bytes = u32 length + raw bytes
-    return struct.pack("<I", len(data)) + data
-
-# ---------------------------------------------------------------------------
-# PDA helpers
-# ---------------------------------------------------------------------------
-
-def get_global_config_pda() -> Pubkey:
-    """PDA for GlobalConfig (seed: 'global-config')."""
-    return Pubkey.find_program_address([GLOBAL_CONFIG_SEED], PROGRAM_ID)[0]
-
-
-def get_score_group_pda(match_id: int) -> Pubkey:
-    """
-    PDA for ScoreGroup (seed: 'score-group' + match_id u64 LE).
-    """
-    match_bytes = _u64_le(int(match_id))
-    return Pubkey.find_program_address([SCORE_GROUP_SEED, match_bytes], PROGRAM_ID)[0]
-
-# ---------------------------------------------------------------------------
-# Keypair helpers
-# ---------------------------------------------------------------------------
-
-def _load_payer() -> Keypair:
-    """
-    Load keypair oracle/validator from SOLANA_PRIVATE_KEY (JSON array of 64 numbers).
-    .env format:
-
-      SOLANA_PUBKEY=<base58 pubkey>         # optional, for verification
-      SOLANA_PRIVATE_KEY=[12,34,...,99]    # JSON array of 64 elements
-
-    This is the same format as Solana CLI's id.json file.
-    """
-    priv = os.getenv("SOLANA_PRIVATE_KEY")
-    if not priv:
-        raise RuntimeError("SOLANA_PRIVATE_KEY is not set in environment / .env")
-
-    try:
-        arr = json.loads(priv)
-    except json.JSONDecodeError as e:
-        raise RuntimeError(
-            "SOLANA_PRIVATE_KEY must be a JSON array of 64 numbers. "
-            "Example: [12,34,...,99]"
-        ) from e
-
+    arr = json.loads(raw)
     if not isinstance(arr, list):
-        raise RuntimeError("SOLANA_PRIVATE_KEY must be a JSON array, not a base58 string.")
+        raise ValueError("SOLANA_PRIVATE_KEY phải là JSON array 64 số.")
 
-    raw = bytes(arr)
-    if len(raw) != 64:
-        raise RuntimeError(
-            f"SOLANA_PRIVATE_KEY decoded to {len(raw)} bytes, but Solana keypair must be 64 bytes."
+    buf = bytes(arr)
+    if len(buf) != 64:
+        raise ValueError("SOLANA_PRIVATE_KEY phải là 64 bytes (Solana keypair).")
+
+    # solana.Keypair.from_secret_key nhận 64 bytes (32 secret + 32 pubkey)
+    return Keypair.from_secret_key(buf)
+
+
+def load_idl() -> Dict[str, Any]:
+    """
+    Đọc oracle.json nằm cùng folder với file này.
+    """
+    idl_path = Path(__file__).with_name("oracle.json")
+    if not idl_path.exists():
+        raise FileNotFoundError(f"Không tìm thấy IDL tại {idl_path}")
+    return json.loads(idl_path.read_text())
+
+
+def encode_u8(v: int) -> bytes:
+    return struct.pack("<B", v)
+
+
+def encode_u64(v: int) -> bytes:
+    return struct.pack("<Q", v)
+
+
+def encode_vec_u8(values: Sequence[int]) -> bytes:
+    return struct.pack("<I", len(values)) + bytes(values)
+
+
+def encode_vec_u64(values: Sequence[int]) -> bytes:
+    return struct.pack("<I", len(values)) + b"".join(struct.pack("<Q", int(x)) for x in values)
+
+
+@dataclass
+class OracleClient:
+    rpc: AsyncClient
+    program_id: PublicKey
+    payer: Keypair
+    idl: Dict[str, Any]
+    discriminators: Dict[str, bytes]
+
+    @classmethod
+    async def from_env(cls) -> "OracleClient":
+        rpc_url = os.getenv("SOLANA_RPC_URL", "https://api.devnet.solana.com")
+        program_id_str = os.getenv(
+            "ORACLE_PROGRAM_ID",
+            "4gh2quPxDSyQx39GPSfU86rGcg6gcygux4dUZhD9aC9n",
         )
+        program_id = PublicKey(program_id_str)
 
-    payer = Keypair.from_bytes(raw)
+        payer = load_keypair_from_env()
+        rpc = AsyncClient(rpc_url)
 
-    expected_pubkey = os.getenv("SOLANA_PUBKEY")
-    if expected_pubkey:
-        env_pk = Pubkey.from_string(expected_pubkey.strip())
-        if env_pk != payer.pubkey():
-            raise RuntimeError(
-                f"SOLANA_PUBKEY ({env_pk}) does not match private key pubkey ({payer.pubkey()})"
-            )
+        idl = load_idl()
+        discr_map: Dict[str, bytes] = {}
+        for ix in idl.get("instructions", []):
+            name = ix["name"]
+            discr_map[name] = bytes(ix["discriminator"])
 
-    return payer
+        return cls(rpc=rpc, program_id=program_id, payer=payer, idl=idl, discriminators=discr_map)
 
-# ---------------------------------------------------------------------------
-# Core send helper
-# ---------------------------------------------------------------------------
+    async def close(self) -> None:
+        await self.rpc.close()
 
-async def _send_instructions(instructions: Sequence[Instruction]) -> str:
-    """
-    Build Message + Transaction using solders, send via solana-py AsyncClient.
-    """
-    payer = _load_payer()
+    # ---------- PDA helpers ----------
 
-    async with AsyncClient(RPC_URL) as client:
-        latest = await client.get_latest_blockhash()
-        blockhash = latest.value.blockhash  # solders.hash.Hash
+    def global_config_pda(self) -> PublicKey:
+        """
+        PDA global_config: seeds = ["global-config"]
+        """
+        seed = b"global-config"
+        pda, _bump = PublicKey.find_program_address([seed], self.program_id)
+        return pda
 
-        msg = Message(list(instructions), payer.pubkey())
-        tx = Transaction([payer], msg, blockhash)
+    def score_group_pda(self, match_id: int) -> PublicKey:
+        """
+        PDA score_group: seeds = ["score-group", match_id (u64 LE)]
+        Giống hệt getPdaOracle(SCORE_GROUP_SEED, new BN(matchId)) bên TS.
+        """
+        seed1 = b"score-group"
+        seed2 = int(match_id).to_bytes(8, "little", signed=False)
+        pda, _bump = PublicKey.find_program_address([seed1, seed2], self.program_id)
+        return pda
 
-        resp = await client.send_transaction(
+    # ---------- internal send helper ----------
+
+    async def _send_ix(self, ix: TransactionInstruction) -> str:
+        tx = Transaction()
+        tx.add(ix)
+        # opts: confirm luôn
+        resp = await self.rpc.send_transaction(
             tx,
+            self.payer,
             opts=TxOpts(skip_preflight=False, preflight_commitment="confirmed"),
         )
-        sig = str(resp.value)  # solders.signature.Signature
+        # solana-py trả về dict kiểu {"result": "<signature>", ...}
+        sig = resp["result"]
         return sig
 
-# ---------------------------------------------------------------------------
-# Instruction builders (low-level)
-# ---------------------------------------------------------------------------
+    # ---------- encode data từ IDL ----------
 
-def _build_init_global_config_ix(admin: Pubkey, oracle_validator: Pubkey) -> Instruction:
-    data = INIT_GLOBAL_CONFIG_DISC + bytes(admin) + bytes(oracle_validator)
+    def _disc(self, name: str) -> bytes:
+        if name not in self.discriminators:
+            raise KeyError(f"Không tìm thấy discriminator cho instruction '{name}' trong IDL")
+        return self.discriminators[name]
 
-    payer = _load_payer()
-    global_config = get_global_config_pda()
+    # ---------- PUBLIC API ----------
 
-    keys = [
-        AccountMeta(payer.pubkey(), is_signer=True, is_writable=True),   # signer
-        AccountMeta(global_config, is_signer=False, is_writable=True),   # global_config
-        AccountMeta(SYSTEM_PROGRAM_ID, is_signer=False, is_writable=False),
-    ]
-    return Instruction(PROGRAM_ID, data, keys)
+    async def init_score_group(
+        self,
+        match_id: int,
+        first_score: int,
+        start_timestamp: int,
+    ) -> str:
+        """
+        Gọi instruction `init_score_group(match_id: u64, first_score: u8, start_timestamp: u64)`.
 
+        Mapping IDL:
+          data = discriminator(init_score_group)
+               + u64(match_id)
+               + u8(first_score)
+               + u64(start_timestamp)
 
-def _build_init_score_group_ix(
-    match_id: int,
-    first_score: int,
-    start_timestamp: int,
-) -> Instruction:
-    data = (
-        INIT_SCORE_GROUP_DISC
-        + _u64_le(int(match_id))
-        + _u8(int(first_score))
-        + _u64_le(int(start_timestamp))
-    )
+        Accounts (theo IDL):
+          0. [signer, writable] validator
+          1. [writable]        global_config (PDA "global-config")
+          2. [writable]        score_group   (PDA "score-group" + match_id)
+          3. []                system_program
+        """
+        if not (0 <= first_score <= 255):
+            raise ValueError("first_score phải trong khoảng 0..255 (u8).")
 
-    payer = _load_payer()
-    global_config = get_global_config_pda()
-    score_group = get_score_group_pda(match_id)
+        data = (
+            self._disc("init_score_group")
+            + encode_u64(match_id)
+            + encode_u8(first_score)
+            + encode_u64(start_timestamp)
+        )
 
-    keys = [
-        AccountMeta(payer.pubkey(), is_signer=True, is_writable=True),   # validator
-        AccountMeta(global_config, is_signer=False, is_writable=True),   # global_config
-        AccountMeta(score_group, is_signer=False, is_writable=True),     # score_group
-        AccountMeta(SYSTEM_PROGRAM_ID, is_signer=False, is_writable=False),
-    ]
-    return Instruction(PROGRAM_ID, data, keys)
+        validator = self.payer.public_key
+        global_config = self.global_config_pda()
+        score_group = self.score_group_pda(match_id)
 
+        keys = [
+            AccountMeta(pubkey=validator, is_signer=True, is_writable=True),
+            AccountMeta(pubkey=global_config, is_signer=False, is_writable=True),
+            AccountMeta(pubkey=score_group, is_signer=False, is_writable=True),
+            AccountMeta(pubkey=SYS_PROGRAM_ID, is_signer=False, is_writable=False),
+        ]
 
-def _build_update_score_group_ix(
-    match_id: int,
-    scores: Sequence[int],
-    timestamps: Sequence[int],
-) -> Instruction:
-    if len(scores) != len(timestamps):
-        raise ValueError("scores and timestamps must have the same length")
+        ix = TransactionInstruction(
+            keys=keys,
+            program_id=self.program_id,
+            data=data,
+        )
+        return await self._send_ix(ix)
 
-    scores_bytes = bytes(int(s) & 0xFF for s in scores)
+    async def update_score_group(
+        self,
+        match_id: int,
+        scores: Sequence[int],
+        timestamps: Sequence[int],
+    ) -> str:
+        """
+        Gọi instruction:
+          update_score_group(
+            match_id: u64,
+            scores: bytes,        // Borsh: Vec<u8>
+            timestamp: Vec<u64>,
+          )
 
-    data = (
-        UPDATE_SCORE_GROUP_DISC
-        + _u64_le(int(match_id))
-        + _borsh_bytes(scores_bytes)                     # bytes (Vec<u8>)
-        + _borsh_vec_u64([int(ts) for ts in timestamps]) # Vec<u64>
-    )
+        Borsh:
+          data = discr
+               + u64(match_id)
+               + vec<u8>(scores)
+               + vec<u64>(timestamps)
 
-    payer = _load_payer()
-    global_config = get_global_config_pda()
-    score_group = get_score_group_pda(match_id)
+        Accounts:
+          0. [signer, writable] validator
+          1. [writable]        global_config (PDA)
+          2. [writable]        score_group   (PDA)
+        """
+        if len(scores) != len(timestamps):
+            raise ValueError("scores và timestamps phải cùng độ dài.")
+        if not scores:
+            raise ValueError("scores rỗng.")
 
-    keys = [
-        AccountMeta(payer.pubkey(), is_signer=True, is_writable=True),
-        AccountMeta(global_config, is_signer=False, is_writable=True),
-        AccountMeta(score_group, is_signer=False, is_writable=True),
-    ]
-    return Instruction(PROGRAM_ID, data, keys)
+        for s in scores:
+            if not (0 <= s <= 255):
+                raise ValueError("Mỗi phần tử scores phải trong 0..255 (u8).")
 
+        # theo yêu cầu BE: timestamps trong mỗi batch phải +1 đều
+        for i in range(len(timestamps) - 1):
+            if int(timestamps[i + 1]) != int(timestamps[i]) + 1:
+                raise ValueError(
+                    f"Timestamps trong batch phải tăng đều 1 đơn vị. "
+                    f"t[{i}]={timestamps[i]}, t[{i+1}]={timestamps[i+1]}"
+                )
 
-def _build_end_match_ix(match_id: int) -> Instruction:
-    data = END_MATCH_DISC + _u64_le(int(match_id))
+        data = (
+            self._disc("update_score_group")
+            + encode_u64(match_id)
+            + encode_vec_u8(scores)
+            + encode_vec_u64(timestamps)
+        )
 
-    payer = _load_payer()
-    global_config = get_global_config_pda()
-    score_group = get_score_group_pda(match_id)
+        validator = self.payer.public_key
+        global_config = self.global_config_pda()
+        score_group = self.score_group_pda(match_id)
 
-    keys = [
-        AccountMeta(payer.pubkey(), is_signer=True, is_writable=True),
-        AccountMeta(global_config, is_signer=False, is_writable=False),
-        AccountMeta(score_group, is_signer=False, is_writable=True),
-    ]
-    return Instruction(PROGRAM_ID, data, keys)
+        keys = [
+            AccountMeta(pubkey=validator, is_signer=True, is_writable=True),
+            AccountMeta(pubkey=global_config, is_signer=False, is_writable=True),
+            AccountMeta(pubkey=score_group, is_signer=False, is_writable=True),
+        ]
 
+        ix = TransactionInstruction(
+            keys=keys,
+            program_id=self.program_id,
+            data=data,
+        )
+        return await self._send_ix(ix)
 
-def _build_close_score_group_ix(match_id: int) -> Instruction:
-    data = CLOSE_SCORE_GROUP_DISC
+    async def end_match(self, match_id: int) -> str:
+        """
+        end_match(match_id: u64)
 
-    payer = _load_payer()
-    global_config = get_global_config_pda()
-    score_group = get_score_group_pda(match_id)
+        Accounts:
+          0. [signer, writable] validator
+          1. [writable]        global_config (PDA)
+          2. [writable]        score_group   (PDA)
+        """
+        data = self._disc("end_match") + encode_u64(match_id)
 
-    keys = [
-        AccountMeta(payer.pubkey(), is_signer=True, is_writable=True),
-        AccountMeta(global_config, is_signer=False, is_writable=False),
-        AccountMeta(score_group, is_signer=False, is_writable=True),
-    ]
-    return Instruction(PROGRAM_ID, data, keys)
+        validator = self.payer.public_key
+        global_config = self.global_config_pda()
+        score_group = self.score_group_pda(match_id)
 
-# ---------------------------------------------------------------------------
-# Public API
-# ---------------------------------------------------------------------------
+        keys = [
+            AccountMeta(pubkey=validator, is_signer=True, is_writable=True),
+            AccountMeta(pubkey=global_config, is_signer=False, is_writable=True),
+            AccountMeta(pubkey=score_group, is_signer=False, is_writable=True),
+        ]
 
-async def init_global_config(admin_pubkey: str, oracle_validator_pubkey: str) -> str:
-    """
-    Initialize the global configuration for the oracle program.
-    
-    Args:
-        admin_pubkey: Public key of the admin
-        oracle_validator_pubkey: Public key of the oracle validator
-        
-    Returns:
-        Transaction signature
-    """
-    admin = Pubkey.from_string(admin_pubkey)
-    oracle_validator = Pubkey.from_string(oracle_validator_pubkey)
-    ix = _build_init_global_config_ix(admin, oracle_validator)
-    return await _send_instructions([ix])
+        ix = TransactionInstruction(
+            keys=keys,
+            program_id=self.program_id,
+            data=data,
+        )
+        return await self._send_ix(ix)
 
+    async def close_score_group(self, match_id: int) -> str:
+        """
+        close_score_group()
 
-async def init_score_group(match_id: int, first_score: int, start_timestamp: int) -> str:
-    """
-    Initialize a score group for a match.
-    
-    Args:
-        match_id: Unique match identifier
-        first_score: Initial score value
-        start_timestamp: Unix timestamp when the match starts
-        
-    Returns:
-        Transaction signature
-    """
-    ix = _build_init_score_group_ix(match_id, first_score, start_timestamp)
-    return await _send_instructions([ix])
+        Accounts:
+          0. [signer, writable] signer (validator)
+          1. []                 global_config (PDA)
+          2. [writable]         score_group   (PDA)
+        """
+        data = self._disc("close_score_group")
 
+        signer = self.payer.public_key
+        global_config = self.global_config_pda()
+        score_group = self.score_group_pda(match_id)
 
-async def update_score_group(
-    match_id: int,
-    scores: Sequence[int],
-    timestamps: Sequence[int],
-) -> str:
-    """
-    Update scores for an ongoing match.
-    
-    Args:
-        match_id: Match identifier
-        scores: List of score values
-        timestamps: List of corresponding timestamps
-        
-    Returns:
-        Transaction signature
-    """
-    ix = _build_update_score_group_ix(match_id, scores, timestamps)
-    return await _send_instructions([ix])
+        keys = [
+            AccountMeta(pubkey=signer, is_signer=True, is_writable=True),
+            AccountMeta(pubkey=global_config, is_signer=False, is_writable=False),
+            AccountMeta(pubkey=score_group, is_signer=False, is_writable=True),
+        ]
 
-
-async def end_match(match_id: int) -> str:
-    """
-    Mark a match as ended.
-    
-    Args:
-        match_id: Match identifier
-        
-    Returns:
-        Transaction signature
-    """
-    ix = _build_end_match_ix(match_id)
-    return await _send_instructions([ix])
-
-
-async def close_score_group(match_id: int) -> str:
-    """
-    Close a score group and reclaim rent.
-    
-    Args:
-        match_id: Match identifier
-        
-    Returns:
-        Transaction signature
-    """
-    ix = _build_close_score_group_ix(match_id)
-    return await _send_instructions([ix])
-
-
-def get_program_id() -> Pubkey:
-    """Get the oracle program ID."""
-    return PROGRAM_ID
-
-
-def get_payer_pubkey() -> Pubkey:
-    """Get the payer's public key."""
-    return _load_payer().pubkey()
-
-
-def get_score_group_address(match_id: int) -> Pubkey:
-    """
-    Get the score group PDA for a given match.
-    
-    Args:
-        match_id: Match identifier
-        
-    Returns:
-        Score group PDA
-    """
-    return get_score_group_pda(match_id)
-
-
-if __name__ == "__main__":
-    async def _demo() -> None:
-        print("Program ID:", get_program_id())
-        print("Payer:", get_payer_pubkey())
-
-    asyncio.run(_demo())
+        ix = TransactionInstruction(
+            keys=keys,
+            program_id=self.program_id,
+            data=data,
+        )
+        return await self._send_ix(ix)

@@ -202,7 +202,7 @@ requires-dist = [
     { name = "pymongo", specifier = ">=4.14.1" },
     { name = "pyyaml", specifier = ">=6.0.2" },
     { name = "requests", specifier = "==2.32.3" },
-    { name = "solana", specifier = ">=0.33.0,<0.36.9" },
+    { name = "solana", specifier = ">=0.36.6" },
     { name = "solders", specifier = ">=0.21.0" },
     { name = "ujson", specifier = "==5.10.0" },
     { name = "uvicorn", specifier = ">=0.34.2" },
