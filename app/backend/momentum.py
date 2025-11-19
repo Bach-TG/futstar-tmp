@@ -33,10 +33,15 @@ class MomentumOperations:
             raise ResourceNotFound(f"Momentum index data for match ID {match_id} not found.")
 
     @staticmethod
-    async def get_positions_history(user_id: str, match_id: str) -> dict[datetime, MomentumPositions]:
-        positions_cursor = PositionHistoryDB.find(
-            And(PositionHistoryDB.user_id == user_id, PositionHistoryDB.match_id == match_id)
-        )
+    async def get_positions_history(user_id: str, match_id: str | None = None) -> dict[datetime, MomentumPositions]:
+        if match_id:
+            positions_cursor = PositionHistoryDB.find(
+                And(PositionHistoryDB.user_id == user_id, PositionHistoryDB.match_id == match_id)
+            )
+        else: 
+            positions_cursor = PositionHistoryDB.find(
+                PositionHistoryDB.user_id == user_id
+            )
         positions: dict[datetime, MomentumPositions] = {}
         async for position in positions_cursor:
             positions[position.timestamp] = MomentumPositions(

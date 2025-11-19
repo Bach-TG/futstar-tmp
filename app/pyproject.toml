@@ -32,8 +32,11 @@ dependencies = [
   "prefect>=3.4.16",
   "curl-cffi>=0.13.0",
   "demjson3>=3.0.6",
-  "websockets>=15.0.1",
   "websocat>=1.13.0",
+  "anchorpy>=0.20.2",
+  "solders>=0.21.0",
+  "base58>=2.1.1",
+  "solana>=0.36.6",
 ]
 
 [tool.setuptools.packages.find]
@@ -69,6 +72,8 @@ ignore = [
 
 [tool.uv]
 concurrent-downloads = 10 # prevents uv from consuming all the CPU by concurrently downloading packages
+
+
 
 [tool.basedpyright]
 pythonVersion = "3.10"
