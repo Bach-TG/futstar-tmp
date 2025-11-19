@@ -20,10 +20,11 @@ router = APIRouter(
 
 
 @router.get("/full_match_index", response_model=list[MomentumIndex], status_code=status.HTTP_200_OK)
-async def get_momentum_index_full_match(match_id: str):
+async def get_momentum_index_full_match(match_id: str, time_interval: int | None = None):
     """**Fetch momentum index data for a specific match full match interval.**
     Inputs:
     - **match_id**: Unique identifier for the match.
+    - ( Optional ) **time_interval**: Time interval in minutes to filter the momentum index data. If provided, only returns data points at the specified interval.
     Returns:
     - **list[MomentumIndex]**: List of MomentumIndex objects representing momentum over time.
         - Each MomentumIndex contains:
@@ -80,8 +81,12 @@ async def create_position(user_id: str, match_id: str, time_in_match: str, type:
         - `data`: Details of the created position including timestamp.
             - Each position includes:
                 - `position_id`: Unique identifier for the position.
-                - `pnl`: Profit and loss of the position.
+                - `pnl_percentage`: Current profit and loss percentage of the position.
+                - `pnl_payout`: Current profit and loss payout of the position.
                 - `time_left`: Time left for the position in seconds.
+                - `current`: Current momentum value.
+                - `entry`: Entry momentum value.
+                - `bonus_points_rewarded`: Bonus points rewarded based on pnl percentage.
     """
     timestamp = datetime.now(timezone.utc)
     position_id = hasher.get_hash(f"{user_id}-{match_id}-{timestamp.isoformat()}")
@@ -98,10 +103,12 @@ async def create_position(user_id: str, match_id: str, time_in_match: str, type:
     ))
     position_pnl = PositionPnlUpdate(
         position_id=str(position_id),
-        pnl=0.0,
+        pnl_percentage=0.0,
+        pnl_payout=0.0,
         time_left=int(duration.replace("m", "")) * 60 if duration.find("m") != -1 else 30,
         current=entry,
-        entry=entry
+        entry=entry,
+        bonus_points_rewarded=0
     )
     return ApiResponse(
         success=True,

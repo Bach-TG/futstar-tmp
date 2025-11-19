@@ -142,17 +142,22 @@ async def position_websocket_endpoint(websocket: WebSocket, position_id: str):
             if current_momentum is None:
                 logger.warning(f"No momentum data for time {time_now}")
                 current_momentum = position_db.entry_value
+
+            pnl_percentage = await calculate_pnl(
+                entry=position_db.entry_value,
+                current=current_momentum,
+                D=1 if position_db.type == "Long" else -1
+            ) * 100
+            pnl_payout = (pnl_percentage / 100.0) * position_db.amount
             
             position_pnl = PositionPnlUpdate(
                 position_id=position_id,
-                pnl=await calculate_pnl(
-                    entry=position_db.entry_value,
-                    current=current_momentum,
-                    D=1 if position_db.type == "Long" else -1
-                ),
+                pnl_percentage=pnl_percentage,
+                pnl_payout=pnl_payout,
                 time_left=time_duration,
                 current=current_momentum,
-                entry=position_db.entry_value
+                entry=position_db.entry_value,
+                bonus_points_rewarded=pnl_percentage
             )
             
             await websocket.send_json(position_pnl.model_dump())

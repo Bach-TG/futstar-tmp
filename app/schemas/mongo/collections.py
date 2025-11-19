@@ -27,12 +27,15 @@ class MatchMetadataDB(Document):
 class UserMetadataDB(Document):
     id: UUID = Field(default_factory=uuid4, description="Unique identifier for the user match metadata")
     wallet_address: str = Field(default=..., description="User's wallet address")
-    balance: float = Field(default=..., description="User's balance in the application")
+    balance: float | None = Field(default=None, description="User's balance in the application")
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), description="Timestamp of the metadata record")
+    bonus_points: float | None = Field(default=0, description="Bonus points awarded to the user")
+    telegram_handle: str | None = Field(default=None, description="User's Telegram handle")
 
     class Settings:
         name = "user_metadata"  # Collection name in MongoDB
         validate_on_save = True
+        indexes = ["wallet_address"]
 
 
 

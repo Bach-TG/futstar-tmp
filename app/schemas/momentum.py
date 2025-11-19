@@ -27,7 +27,9 @@ class MomentumPositions(BaseModel):
 
 class PositionPnlUpdate(BaseModel):
     position_id: str
-    pnl: float
+    pnl_percentage: float
+    pnl_payout: float
     time_left: int  # in seconds
     current: float
     entry: float
+    bonus_points_rewarded: float | None = 0

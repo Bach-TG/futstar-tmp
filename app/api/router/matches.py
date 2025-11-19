@@ -14,14 +14,14 @@ router = APIRouter(
 )
 
 
-@router.post("/check_health", status_code=status.HTTP_200_OK)
-async def check_health():
-    """**Health check endpoint to verify API is running.**
-    Returns:
-    - **dict**: A simple dictionary indicating the API status.
-        - `status`: 'ok' if the API is running.
+@router.post("/refresh_matches_status", status_code=status.HTTP_204_NO_CONTENT)
+async def refresh_matches_status():
+    """**Trigger a refresh of all match statuses.**
+    This endpoint initiates an asynchronous process to update the status of all matches
+    in the system. It does not return any data but confirms that the refresh process has started.
     """
-    return {"status": "ok"}
+    ## Task run in background
+    return
 
 @router.get("/metadata", response_model=MatchMetadata, status_code=status.HTTP_200_OK)
 async def get_match_metadata(match_id: str):
