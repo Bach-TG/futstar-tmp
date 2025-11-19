@@ -38,11 +38,11 @@ async def get_momentum_index_full_match(match_id: str):
 
 
 @router.get("/positions", response_model=dict[datetime, MomentumPositions], status_code=status.HTTP_200_OK)
-async def get_positions_history(user_id: str, match_id: str):
+async def get_positions_history(user_id: str, match_id: str | None = None):
     """**Fetch user momentum positions by user ID (Long / Short).**
     Inputs:
     - **user_id**: Unique identifier for the user.
-    - **match_id**: Unique identifier for the match.
+    - ( Optional ) **match_id**: Unique identifier for the match. If provided, filters positions for that match only, otherwise fetches all positions for the user.
     Returns:
     - **UserPositions**: Momentum positions held by the user.
         - `positions`: Dictionary of positions keyed by timestamp.
