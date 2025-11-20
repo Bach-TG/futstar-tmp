@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 
 
 class MomentumIndex(BaseModel):
@@ -27,9 +27,14 @@ class MomentumPositions(BaseModel):
 
 class PositionPnlUpdate(BaseModel):
     position_id: str
-    pnl_percentage: float
+    pnl_percentage: float | str
     pnl_payout: float
     time_left: int  # in seconds
     current: float
     entry: float
     bonus_points_rewarded: float | None = 0
+
+    @model_validator(mode="after")
+    def format_fields(cls, model):
+        model.pnl_percentage = f"{model.pnl_percentage:.2f}%"
+        return model
