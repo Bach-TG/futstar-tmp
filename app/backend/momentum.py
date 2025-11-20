@@ -22,12 +22,17 @@ class MomentumOperations:
             # Implementation to fetch momentum index data for a specific match full match interval
             with open(f"momentum_index_{match_id}.json", "r") as f:
                 data = json.load(f)
-            return [
-                MomentumIndex(
+            result = []
+            for item in data:
+                result.append(MomentumIndex(
                     time_in_match=item["time_in_match"],
-                    momentum_value=item["momentum_index"]
-                ) for item in data
-            ]
+                    momentum_value=item["momentum_index"],
+                    home_goals=item.get("home_goals"),
+                    away_goals=item.get("away_goals")
+                ))
+                if item["time_in_match"] == "10:09":
+                    break
+            return result
         except ResourceNotFound:
             logger.error(f"Momentum index data for match ID {match_id} not found.")
             raise ResourceNotFound(f"Momentum index data for match ID {match_id} not found.")
