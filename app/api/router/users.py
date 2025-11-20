@@ -14,7 +14,7 @@ router = APIRouter(
 
 
 @router.post("/create", response_model=ApiResponse, status_code=status.HTTP_201_CREATED)
-async def create_user(user_wallet: str, telegram_handle: str | None = None):
+async def create_user(user_wallet: str | None = None, telegram_handle: str | None = None):
     """**Create a new user with an initial balance.**
     Inputs:
     - **user_wallet**: Wallet address of the user.

@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 class MatchMetadataDB(Document):
     id: UUID = Field(default_factory=uuid4, description="Unique identifier for the match")
     status: Literal["Scheduled", "Live", "Ended"] = Field(default="Scheduled", description="Status of the match (Scheduled, Live, Ended)")
+    # match_id: int = Field(default=..., description="Unique match identifier from the data source")
     home_team: str = Field(default=..., description="Name of the home team")
     away_team: str = Field(default=..., description="Name of the away team")
     match_time: datetime | None = None
@@ -26,7 +27,7 @@ class MatchMetadataDB(Document):
 
 class UserMetadataDB(Document):
     id: UUID = Field(default_factory=uuid4, description="Unique identifier for the user match metadata")
-    wallet_address: str = Field(default=..., description="User's wallet address")
+    wallet_address: str | None = Field(default=None, description="User's wallet address")
     balance: float | None = Field(default=None, description="User's balance in the application")
     timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc), description="Timestamp of the metadata record")
     bonus_points: float | None = Field(default=0, description="Bonus points awarded to the user")

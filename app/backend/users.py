@@ -13,7 +13,7 @@ mongo_client = Clients.get_mongo_client()
 
 class UserOperations:
     @staticmethod
-    async def create_user_if_not_exists(user_wallet: str, telegram_handle: str | None = None) -> UserMetadata:
+    async def create_user_if_not_exists(user_wallet: str | None = None, telegram_handle: str | None = None) -> UserMetadata:
         user = await UserMetadataDB.find_one(UserMetadataDB.wallet_address == user_wallet)
         if not user:
             user = UserMetadataDB(
