@@ -34,7 +34,7 @@ class PositionPnlUpdate(BaseModel):
     entry: float
     bonus_points_rewarded: float | None = 0
 
-    @model_validator(mode="after")
-    def format_fields(cls, model):
-        model.pnl_percentage = f"{model.pnl_percentage:.2f}%"
-        return model
+    # @model_validator(mode="after")
+    # def format_fields(cls, model):
+    #     model.pnl_percentage = f"{model.pnl_percentage:.2f}%"
+    #     return model
