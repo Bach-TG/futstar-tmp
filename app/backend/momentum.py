@@ -60,7 +60,8 @@ class MomentumOperations:
                 user_id=position.user_id,
                 match_id=position.match_id,
                 status=position.status,
-                time_in_match=position.time_in_match_entry
+                time_in_match=position.time_in_match_entry,
+                bonus_points_rewarded=position.bonus_points_rewarded
             )
         return positions
 

@@ -59,6 +59,7 @@ async def get_positions_history(user_id: str, match_id: str | None = None):
                 - `match_id`: Unique identifier for the match.
                 - `status`: Status of the position ("Open" or "Closed").
                 - `time_in_match`: Time in match when the position was entered.
+                - `bonus_points_rewarded`: Bonus points rewarded for this position.
     """
     return await MomentumOperations.get_positions_history(user_id, match_id)
 

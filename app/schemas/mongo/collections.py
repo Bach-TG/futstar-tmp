@@ -52,6 +52,7 @@ class PositionHistoryDB(Document):
     match_id: str = Field(default=..., description="Unique identifier for the match")
     status: Literal["Open", "Closed"] = Field(default="Open", description="Status of the position (Open or Closed)")
     time_in_match_entry: str = Field(default=..., description="Time in match when the position was entered")
+    bonus_points_rewarded: float | None = Field(default=0, description="Bonus points rewarded for this position")
     class Settings:
         name = "position_history"  # Collection name in MongoDB
         validate_on_save = True

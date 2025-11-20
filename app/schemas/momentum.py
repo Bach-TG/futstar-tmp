@@ -23,6 +23,7 @@ class MomentumPositions(BaseModel):
     match_id: str
     time_in_match: str
     status: Literal["Open", "Closed"] = "Open"
+    bonus_points_rewarded: float | None = 0
 
 
 class PositionPnlUpdate(BaseModel):
