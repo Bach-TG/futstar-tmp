@@ -36,6 +36,7 @@ async def websocket_endpoint(websocket: WebSocket, match_id: str):
             sample_data = json.load(f)
             
         logger.info(f"Loaded momentum index data for match {match_id}.")
+        is_print = False
         
         for item in sample_data:
             momentum = MomentumIndex(
@@ -44,8 +45,11 @@ async def websocket_endpoint(websocket: WebSocket, match_id: str):
                 home_goals=item["home_goals"],
                 away_goals=item["away_goals"]
             )
-            await websocket.send_json(momentum.model_dump())
-            await asyncio.sleep(1)
+            if momentum.time_in_match == "10:10":
+                is_print = True
+            if is_print:
+                await websocket.send_json(momentum.model_dump())
+                await asyncio.sleep(1)
             
     except WebSocketDisconnect:
         logger.info(f"WebSocket disconnected for match {match_id}")
@@ -97,6 +101,7 @@ async def position_websocket_endpoint(websocket: WebSocket, position_id: str):
             })
             await websocket.close(code=1008)
             return
+        time_left_fix = 28
         
         # Check if file exists
         file_path = Path(f"momentum_index_{position_db.match_id}.json")
@@ -131,6 +136,7 @@ async def position_websocket_endpoint(websocket: WebSocket, position_id: str):
             if position_db.duration.find("m") != -1 
             else 30
         )
+        time_duration = time_left_fix
         time_now = position_db.time_in_match_entry
         
         # Stream position updates
